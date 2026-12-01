@@ -42,6 +42,16 @@ public abstract class RedirectProcess : IDisposable
     /// </summary>
     public Process Process { get; init; }
 
+    /// <summary>
+    /// Gets or sets the writer used to send input to the process. Replaced with the redirected standard input on <see cref="Start"/>.
+    /// </summary>
+    /// <remarks>Settable to allow unit tests to observe what is written to the process.</remarks>
+    internal TextWriter StandardInputWriter
+    {
+        get => standardInputWriter;
+        set => standardInputWriter = TextWriter.Synchronized(value ?? throw new ArgumentNullException(nameof(value)));
+    }
+
     public void Dispose()
     {
         Dispose(true);
@@ -119,7 +129,7 @@ public abstract class RedirectProcess : IDisposable
 
         Process.BeginErrorReadLine();
 
-        standardInputWriter = TextWriter.Synchronized(Process.StandardInput);
+        StandardInputWriter = Process.StandardInput;
     }
 
     public async Task SendCommandAsync(string command, CancellationToken cancellationToken)

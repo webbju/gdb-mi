@@ -30,6 +30,7 @@ public class Session : RedirectProcess
     {
     }
 
+    /// <inheritdoc/>
     public async Task<CommandData<Record>> SendCommandAsync(string command, Action<Record> @delegate, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(command))
@@ -70,7 +71,7 @@ public class Session : RedirectProcess
             throw new InvalidOperationException("failed adding tracked command data.");
         }
 
-        await SendCommandAsync(commandData.Command, cancellationToken).ConfigureAwait(false);
+        await SendCommandAsync(FormattableString.Invariant($"{commandData.Token}{commandData.Command}"), cancellationToken).ConfigureAwait(false);
 
         return commandData;
     }

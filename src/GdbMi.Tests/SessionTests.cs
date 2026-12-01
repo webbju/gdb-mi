@@ -1,6 +1,8 @@
 ﻿namespace GdbMi.Tests;
 
+using System;
 using System.Diagnostics;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using GdbMi.Objects;
@@ -11,18 +13,33 @@ using Moq;
 [TestClass]
 public class SessionTests
 {
+    public TestContext TestContext { get; set; }
+
+    [TestMethod]
+    public async Task SendCommandStdin()
+    {
+        var stdin = new StringWriter();
+        var session = new Session(new Mock<Process>().Object) { StandardInputWriter = stdin };
+
+        var command = await session.SendCommandAsync("111-break-insert main", null, TestContext.CancellationToken);
+        Assert.AreEqual(111, command.Token);
+        Assert.AreEqual("-break-insert main", command.Command);
+
+        string[] lines = stdin.ToString().Split(stdin.NewLine, StringSplitOptions.RemoveEmptyEntries);
+        Assert.HasCount(1, lines);
+        Assert.AreEqual("111-break-insert main", lines[0]);
+    }
+
     [TestMethod]
     public async Task MockSessionResponse()
     {
         var waitHandle = new AutoResetEvent(false);
+        var session = new Session(new Mock<Process>().Object);
 
-        var mockProcess = new Mock<Process>();
-        var session = new Session(mockProcess.Object);
-
-        var command = await session.SendCommandAsync("111-break-insert main", r => waitHandle.Set());
+        var command = await session.SendCommandAsync("111-break-insert main", r => waitHandle.Set(), TestContext.CancellationToken);
         Assert.AreEqual(111, command.Token);
         Assert.AreEqual("-break-insert main", command.Command);
-        
+
         session.HandleStdout("111^done,bkpt={number=\"1\",type=\"breakpoint\",disp=\"keep\",enabled=\"y\",addr=\"0x08048564\",func=\"main\",file=\"myprog.c\",fullname=\"/home/myprog.c\",line=\"68\",thread-groups=[\"i1\"],times=\"0\"}");
 
         var offloadTask = Task.Run(async () =>
