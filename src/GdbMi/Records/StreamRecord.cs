@@ -67,12 +67,12 @@ public class StreamRecord : Record
         Console,
 
         /// <summary>
-        /// <c>Target</c> stream contains any textual output from the running target. This is only present when GDB’s event loop is truly asynchronous, which is currently only the case for remote targets.
+        /// <c>Target</c> stream contains any textual output from the running target. This is only present when GDB's event loop is truly asynchronous, which is currently only the case for remote targets.
         /// </summary>
         Target,
 
         /// <summary>
-        /// <c>Log</c> stream contains debugging messages being produced by GDB’s internals.
+        /// <c>Log</c> stream contains debugging messages being produced by GDB's internals.
         /// </summary>
         Log,
     }
