@@ -38,10 +38,7 @@ public class StreamRecord : Record
     internal StreamRecord(StreamType type, string content)
         : base()
     {
-        if (string.IsNullOrEmpty(content))
-        {
-            throw new ArgumentException($"'{nameof(content)}' cannot be null or empty.", nameof(content));
-        }
+        ArgumentNullException.ThrowIfNull(content);
 
         Type = type;
 

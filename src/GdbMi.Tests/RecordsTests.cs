@@ -23,22 +23,28 @@ public class RecordsTests
     }
 
     [TestMethod]
-    public void ParseStreamRecords()
+    [DataRow("~~~console text output~~", StreamRecord.StreamType.Console, "~~console text output~~")]
+    [DataRow("@@@target text output@@", StreamRecord.StreamType.Target, "@@target text output@@")]
+    [DataRow("&&&log text output&&", StreamRecord.StreamType.Log, "&&log text output&&")]
+    public void ParseStreamRecords(string line, StreamRecord.StreamType expectedType, string expectedContent)
     {
-        var consoleRecord = Interpreter.ParseOutput("~~~console text output~~");
-        Assert.IsInstanceOfType(consoleRecord, typeof(StreamRecord));
-        Assert.AreEqual(StreamRecord.StreamType.Console, (consoleRecord as StreamRecord).Type);
-        Assert.AreEqual("~~console text output~~", (consoleRecord as StreamRecord).Content);
+        var record = Interpreter.ParseOutput(line);
+        Assert.IsInstanceOfType(record, typeof(StreamRecord));
+        Assert.AreEqual(expectedType, (record as StreamRecord).Type);
+        Assert.AreEqual(expectedContent, (record as StreamRecord).Content);
+    }
 
-        var targetRecord = Interpreter.ParseOutput("@@@target text output@@");
-        Assert.IsInstanceOfType(targetRecord, typeof(StreamRecord));
-        Assert.AreEqual(StreamRecord.StreamType.Target, (targetRecord as StreamRecord).Type);
-        Assert.AreEqual("@@target text output@@", (targetRecord as StreamRecord).Content);
 
-        var logRecord = Interpreter.ParseOutput("&&&log text output&&");
-        Assert.IsInstanceOfType(logRecord, typeof(StreamRecord));
-        Assert.AreEqual(StreamRecord.StreamType.Log, (logRecord as StreamRecord).Type);
-        Assert.AreEqual("&&log text output&&", (logRecord as StreamRecord).Content);
+    [TestMethod]
+    [DataRow("~\"\"", StreamRecord.StreamType.Console)]
+    [DataRow("@\"\"", StreamRecord.StreamType.Target)]
+    [DataRow("&\"\"", StreamRecord.StreamType.Log)]
+    public void ParseEmptyStreamRecords(string line, StreamRecord.StreamType expectedType)
+    {
+        var record = Interpreter.ParseOutput(line);
+        Assert.IsInstanceOfType(record, typeof(StreamRecord));
+        Assert.AreEqual(expectedType, (record as StreamRecord).Type);
+        Assert.AreEqual(string.Empty, (record as StreamRecord).Content);
     }
 
     [TestMethod]
