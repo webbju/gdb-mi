@@ -182,17 +182,26 @@ public static class Interpreter
             {
                 string enclosedSegment = buffer[bufferStartPos..(bufferCurrentPos + 1)];
 
-                if (enclosedSegment.StartsWith('['))
+                if (enclosedSegment.StartsWith('[') && enclosedSegment.EndsWith(']'))
                 {
-                    string listValue = enclosedSegment.Trim(['[', ']']); // remove [] container
+                    string listValueStr = enclosedSegment[1..^1]; // remove exactly one [] container
 
-                    var nestedResults = ParseBuffer(listValue);
+                    var nestedResults = ParseBuffer(listValueStr);
 
-                    results.Add(new ResultValue(enclosureVariable, new ListValue(nestedResults)));
+                    var listValue = new ListValue(nestedResults);
+
+                    if (string.IsNullOrEmpty(enclosureVariable))
+                    {
+                        results.Add(listValue);
+                    }
+                    else
+                    {
+                        results.Add(new ResultValue(enclosureVariable, listValue));
+                    }
                 }
-                else if (enclosedSegment.StartsWith('{'))
+                else if (enclosedSegment.StartsWith('{') && enclosedSegment.EndsWith('}'))
                 {
-                    string tupleValueStr = enclosedSegment.Trim(['{', '}']); // remove {} container
+                    string tupleValueStr = enclosedSegment[1..^1]; // remove exactly one {} container
 
                     var nestedResults = ParseBuffer(tupleValueStr);
 
