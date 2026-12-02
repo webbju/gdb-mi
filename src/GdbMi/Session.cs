@@ -40,7 +40,12 @@ public class Session : RedirectProcess
 
         var userToken = Regex.Match(command, @"^\d+", RegexOptions.IgnoreCase);
 
-        var tcs = new TaskCompletionSource<Record>();
+        int token = default;
+
+        if (userToken.Success && !int.TryParse(userToken.Value, NumberStyles.None, CultureInfo.InvariantCulture, out token))
+        {
+            throw new ArgumentException($"Token '{userToken.Value}' is out of range; tokens must fit in {typeof(int)}.", nameof(command));
+        }
 
         command = userToken.Success ? command[(userToken.Index + userToken.Length) ..] : command;
 
@@ -53,28 +58,45 @@ public class Session : RedirectProcess
             command = $"-interpreter-exec console \"{command}\"";
         }
 
-        var commandData = new CommandData<Record>
+        CommandData<Record> commandData;
+
+        var tcs = new TaskCompletionSource<Record>();
+
+        if (userToken.Success)
         {
-            Token = userToken.Success ? int.Parse(userToken.Value, NumberStyles.None, CultureInfo.InvariantCulture) : ++commandToken,
+            commandData = CreateCommandData(token, command, tcs, @delegate, cancellationToken);
 
-            Command = command,
-
-            CancellationToken = cancellationToken,
-
-            CompletionSource = tcs,
-
-            ResultDelegate = @delegate,
-        };
-
-        if (!sessionCommands.TryAdd(commandData.Token, commandData))
+            if (!sessionCommands.TryAdd(commandData.Token, commandData))
+            {
+                throw new InvalidOperationException($"failed adding tracked command data, {token} already in use.");
+            }
+        }
+        else
         {
-            throw new InvalidOperationException("failed adding tracked command data.");
+            // Atomically allocate the next token, skipping any still held by a pending (e.g. user-tokened) command.
+            // Masking keeps tokens non-negative on wrap-around, as GDB tokens are digit sequences.
+            do
+            {
+                token = Interlocked.Increment(ref commandToken) & int.MaxValue;
+
+                commandData = CreateCommandData(token, command, tcs, @delegate, cancellationToken);
+            }
+            while (!sessionCommands.TryAdd(token, commandData));
         }
 
         await SendCommandAsync(FormattableString.Invariant($"{commandData.Token}{commandData.Command}"), cancellationToken).ConfigureAwait(false);
 
         return commandData;
     }
+
+    static private CommandData<Record> CreateCommandData(int token, string command, TaskCompletionSource<Record> tcs, Action<Record> @delegate, CancellationToken cancellationToken) => new CommandData<Record>
+    {
+        Token = token,
+        Command = command,
+        CompletionSource = tcs,
+        ResultDelegate = @delegate,
+        CancellationToken = cancellationToken,
+    };
 
     private void ProcessStdout(object sender, DataReceivedEventArgs args)
     {

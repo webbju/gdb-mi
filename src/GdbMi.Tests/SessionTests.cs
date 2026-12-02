@@ -31,6 +31,21 @@ public class SessionTests
     }
 
     [TestMethod]
+    public async Task SendCommandUniqueTokens()
+    {
+        var session = new Session(new Mock<Process>().Object);
+
+        var command = await session.SendCommandAsync("2-gdb-version", null, TestContext.CancellationToken);
+        Assert.AreEqual(2, command.Token);
+
+        command = await session.SendCommandAsync("-gdb-version", null, TestContext.CancellationToken);
+        Assert.AreEqual(1, command.Token);
+
+        command = await session.SendCommandAsync("-gdb-version", null, TestContext.CancellationToken);
+        Assert.AreEqual(3, command.Token);
+    }
+
+    [TestMethod]
     public async Task MockSessionResponse()
     {
         var waitHandle = new AutoResetEvent(false);
