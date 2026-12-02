@@ -140,6 +140,20 @@ public class RecordsTests
     }
 
     [TestMethod]
+    public void ParseResultRecordWithDuplicateNestedTupleKeys()
+    {
+        var record = Interpreter.ParseOutput("^done,x={a=\"1\",b=\"2\",a=\"3\"}");
+        Assert.IsInstanceOfType(record, typeof(ResultRecord));
+        Assert.AreEqual(0, (record as ResultRecord).Token);
+        Assert.AreEqual("done", (record as ResultRecord).Class);
+
+        var tuple = record["x"];
+        Assert.AreEqual(2, tuple.Count);
+        Assert.AreEqual(new ConstValue("3"), tuple["a"]);
+        Assert.AreEqual("{b=\"2\",a=\"3\"}", tuple.ToString());
+    }
+
+    [TestMethod]
     public void ParseResultRecordWithDuplicateListSubkeys()
     {
         var line = "^done,asm_insns=[src_and_asm_line={line=\"31\",file=\"../../../src/gdb/testsuite/gdb.mi/basics.c\",fullname=\"/absolute/path/to/src/gdb/testsuite/gdb.mi/basics.c\",line_asm_insn=[{address=\"0x000107bc\",func-name=\"main\",offset=\"0\",inst=\"save  %sp, -112, %sp\"}]},src_and_asm_line={line=\"32\",file=\"../../../src/gdb/testsuite/gdb.mi/basics.c\",fullname=\"/absolute/path/to/src/gdb/testsuite/gdb.mi/basics.c\",line_asm_insn=[{address=\"0x000107c0\",func-name=\"main\",offset=\"4\",inst=\"mov  2, %o0\"},{address=\"0x000107c4\",func-name=\"main\",offset=\"8\",inst=\"sethi  %hi(0x11800), %o2\"}]}]";
@@ -162,13 +176,13 @@ public class RecordsTests
         // Docs seem to indicate that this isn't typical behaviour though for migitation we'll select the "right most" (latest) keys if this occurs.
         // https://sourceware.org/gdb/onlinedocs/gdb/GDB_002fMI-Async-Records.html#GDB_002fMI-Async-Records
 
-        var record = Interpreter.ParseOutput("*stopped,reason=\"signal - received\",signal-name=\"SIGSEGV\",signal-meaning=\"Segmentation fault\",reason=\"signal - received\",signal-name=\"SIGSEGV\",signal-meaning=\"Segmentation fault\",reason=\"exited - signalled\",signal-name=\"SIGSEGV\",signal-meaning=\"Segmentation fault\"");
+        var record = Interpreter.ParseOutput("*stopped,reason=\"signal - received\",signal-name=\"SIGSEGV\",signal-meaning=\"Segmentation fault\",reason=\"signal - received\",signal-name=\"SIGSEGV\",signal-meaning=\"Segmentation fault\",reason=\"exited - signalled\",signal-name=\"SIGTERM\",signal-meaning=\"termination request, sent to the program\"");
         Assert.IsInstanceOfType(record, typeof(AsyncRecord));
         Assert.AreEqual(0, (record as AsyncRecord).Token);
         Assert.AreEqual("stopped", (record as AsyncRecord).Class);
 
         Assert.AreEqual(new ConstValue("exited - signalled"), (record as AsyncRecord)["reason"]);
-        Assert.AreEqual(new ConstValue("SIGSEGV"), (record as AsyncRecord)["signal-name"]);
-        Assert.AreEqual(new ConstValue("Segmentation fault"), (record as AsyncRecord)["signal-meaning"]);
+        Assert.AreEqual(new ConstValue("SIGTERM"), (record as AsyncRecord)["signal-name"]);
+        Assert.AreEqual(new ConstValue("termination request, sent to the program"), (record as AsyncRecord)["signal-meaning"]);
     }
 }

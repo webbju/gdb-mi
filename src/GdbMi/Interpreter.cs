@@ -95,7 +95,7 @@ public static class Interpreter
 
         string data = bufferCurrentPos < line.Length ? line[bufferCurrentPos..] : string.Empty;
 
-        var results = FilterDuplicateKeys(ParseBuffer(data));
+        var results = ParseBuffer(data).Where(x => x is ResultValue).ToList();
 
         return type switch
         {
@@ -113,21 +113,6 @@ public static class Interpreter
     static private bool IsValidClass(string @class)
     {
         return @class.Length > 0 && @class.All(c => char.IsAsciiLetterOrDigit(c) || c == '-' || c == '_');
-    }
-
-    static private IList<Value> FilterDuplicateKeys(IList<Value> list)
-    {
-        var distinctResults = new Dictionary<string, ResultValue>();
-
-        foreach (Value value in list)
-        {
-            if (value is ResultValue result)
-            {
-                distinctResults[result.Variable] = result;
-            }
-        }
-
-        return distinctResults.Count > 0 ? distinctResults.Values.ToList<Value>() : list;
     }
 
     static private IList<Value> ParseBuffer(string buffer)

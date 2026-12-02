@@ -25,6 +25,9 @@ public class TupleValue : Value, IEquatable<TupleValue>
     /// <param name="values">Values used to initialise underlying collection.</param>
     /// <exception cref="ArgumentNullException"><paramref name="values"/> does not reference a valid object.</exception>
     /// <exception cref="ArgumentException"><paramref name="values"/> contains entries which are not of type <seealso cref="ResultValue"/>.</exception>
+    /// <remarks>
+    /// GDB can emit duplicate keys (see <c>*stopped</c> records with repeated <c>reason</c> fields). The right-most (latest) occurrence of a key wins, and the key takes the position of that occurrence.
+    /// </remarks>
     public TupleValue(IList<Value> values)
     {
         ArgumentNullException.ThrowIfNull(values);
@@ -34,9 +37,25 @@ public class TupleValue : Value, IEquatable<TupleValue>
             throw new ArgumentException($"'{nameof(values)}' contains non {typeof(ResultValue)} entries.");
         }
 
-        this.order = values.Select(x => (x as ResultValue).Variable).ToList();
+        var distinct = new Dictionary<string, ResultValue>(values.Count, StringComparer.Ordinal);
 
-        this.values = new ReadOnlyDictionary<string, ResultValue>(values.ToDictionary(x => (x as ResultValue).Variable, x => x as ResultValue));
+        var keys = new List<string>(values.Count);
+
+        foreach (ResultValue result in values.Cast<ResultValue>())
+        {
+            if (distinct.ContainsKey(result.Variable))
+            {
+                keys.Remove(result.Variable);
+            }
+
+            distinct[result.Variable] = result;
+
+            keys.Add(result.Variable);
+        }
+
+        this.order = keys;
+
+        this.values = new ReadOnlyDictionary<string, ResultValue>(distinct);
     }
 
     /// <summary>
