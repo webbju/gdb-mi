@@ -26,28 +26,21 @@ public class RecordsTests
     }
 
     [TestMethod]
-    [DataRow("~~~console text output~~", StreamRecord.StreamType.Console, "~~console text output~~")]
-    [DataRow("@@@target text output@@", StreamRecord.StreamType.Target, "@@target text output@@")]
-    [DataRow("&&&log text output&&", StreamRecord.StreamType.Log, "&&log text output&&")]
+    [DataRow("~", StreamRecord.StreamType.Console, "")]
+    [DataRow("@", StreamRecord.StreamType.Target, "")]
+    [DataRow("&", StreamRecord.StreamType.Log, "")]
+    [DataRow("~\"\"", StreamRecord.StreamType.Console, "")]
+    [DataRow("@\"\"", StreamRecord.StreamType.Target, "")]
+    [DataRow("&\"\"", StreamRecord.StreamType.Log, "")]
+    [DataRow("~\"~~console text output~~\"", StreamRecord.StreamType.Console, "~~console text output~~")]
+    [DataRow("@\"@@target text output@@\"", StreamRecord.StreamType.Target, "@@target text output@@")]
+    [DataRow("&\"&&log text output&&\"", StreamRecord.StreamType.Log, "&&log text output&&")]
     public void ParseStreamRecords(string line, StreamRecord.StreamType expectedType, string expectedContent)
     {
         var record = Interpreter.ParseOutput(line);
         Assert.IsInstanceOfType(record, typeof(StreamRecord));
         Assert.AreEqual(expectedType, (record as StreamRecord).Type);
         Assert.AreEqual(expectedContent, (record as StreamRecord).Content);
-    }
-
-
-    [TestMethod]
-    [DataRow("~\"\"", StreamRecord.StreamType.Console)]
-    [DataRow("@\"\"", StreamRecord.StreamType.Target)]
-    [DataRow("&\"\"", StreamRecord.StreamType.Log)]
-    public void ParseEmptyStreamRecords(string line, StreamRecord.StreamType expectedType)
-    {
-        var record = Interpreter.ParseOutput(line);
-        Assert.IsInstanceOfType(record, typeof(StreamRecord));
-        Assert.AreEqual(expectedType, (record as StreamRecord).Type);
-        Assert.AreEqual(string.Empty, (record as StreamRecord).Content);
     }
 
     [TestMethod]
