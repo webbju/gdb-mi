@@ -95,7 +95,7 @@ public static class Interpreter
 
         string data = bufferCurrentPos < line.Length ? line[bufferCurrentPos..] : string.Empty;
 
-        var results = ParseBuffer(data).Where(x => x is ResultValue).ToList();
+        var results = SelectRecordResults(ParseBuffer(data));
 
         return type switch
         {
@@ -113,6 +113,27 @@ public static class Interpreter
     static private bool IsValidClass(string @class)
     {
         return @class.Length > 0 && @class.All(c => char.IsAsciiLetterOrDigit(c) || c == '-' || c == '_');
+    }
+
+    static private List<Value> SelectRecordResults(IList<Value> list)
+    {
+        var results = new List<Value>(list.Count);
+
+        foreach (Value value in list)
+        {
+            switch (value)
+            {
+                case ResultValue result:
+                    results.Add(result);
+                    break;
+
+                case TupleValue tuple:
+                    results.AddRange(tuple.Values);
+                    break;
+            }
+        }
+
+        return results;
     }
 
     static private IList<Value> ParseBuffer(string buffer)

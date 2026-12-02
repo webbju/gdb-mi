@@ -140,6 +140,23 @@ public class RecordsTests
     }
 
     [TestMethod]
+    public void ParseAsyncRecordWithUnnamedTuple()
+    {
+        // Real-world status output from -target-download:
+        // https://sourceware.org/gdb/current/onlinedocs/gdb.html/GDB_002fMI-Target-Manipulation.html
+        var record = Interpreter.ParseOutput("+download,{section=\".text\",section-sent=\"512\",section-size=\"6668\",total-sent=\"512\",total-size=\"9880\"}");
+        Assert.IsInstanceOfType(record, typeof(AsyncRecord));
+        Assert.AreEqual(AsyncRecord.AsyncType.Status, (record as AsyncRecord).Type);
+        Assert.AreEqual(0, (record as AsyncRecord).Token);
+        Assert.AreEqual("download", (record as AsyncRecord).Class);
+
+        Assert.AreEqual(5, record.Count);
+        Assert.AreEqual(new ConstValue(".text"), record["section"]);
+        Assert.AreEqual(new ConstValue("512"), record["section-sent"]);
+        Assert.AreEqual(new ConstValue("9880"), record["total-size"]);
+    }
+
+    [TestMethod]
     public void ParseResultRecordWithDuplicateNestedTupleKeys()
     {
         var record = Interpreter.ParseOutput("^done,x={a=\"1\",b=\"2\",a=\"3\"}");

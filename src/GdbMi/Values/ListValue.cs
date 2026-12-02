@@ -39,6 +39,14 @@ public class ListValue : Value, IEquatable<ListValue>
         get => values.Count;
     }
 
+    /// <summary>
+    /// Gets the entries of the list, in order.
+    /// </summary>
+    public IReadOnlyCollection<Value> Values
+    {
+        get => values;
+    }
+
     /// <inheritdoc/>
     public override Value this[int index]
     {
