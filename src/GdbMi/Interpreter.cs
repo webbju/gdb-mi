@@ -47,63 +47,72 @@ public static class Interpreter
                 return new StreamRecord(StreamRecord.StreamType.Log, line[1..].Trim(['\"']));
         }
 
-        string recordData = line;
-
         int bufferStartPos = 0;
 
         int bufferCurrentPos = bufferStartPos;
 
-        char type = '?';
+        int tokenEndPos = bufferStartPos;
 
-        int token = default;
-
-        while (bufferCurrentPos < line.Length)
+        while (bufferCurrentPos < line.Length && char.IsAsciiDigit(line[bufferCurrentPos]))
         {
-            if (((bufferCurrentPos + 1) >= line.Length) || (line[bufferCurrentPos + 1] == ','))
-            {
-                string @class = recordData[bufferStartPos..(bufferCurrentPos + 1)];
-
-                string data = string.Empty;
-
-                if (((bufferCurrentPos + 1) < line.Length) && (line[bufferCurrentPos + 1] == ','))
-                {
-                    data = recordData[(bufferCurrentPos + 2)..];
-                }
-
-                var results = ParseBuffer(data);
-
-                results = FilterDuplicateKeys(results);
-
-                return type switch
-                {
-                    ResultRecord.ResultPrefix => new ResultRecord(token, @class, results),
-                    AsyncRecord.ExecPrefix => new AsyncRecord(AsyncRecord.AsyncType.Exec, token, @class, results),
-                    AsyncRecord.StatusPrefix => new AsyncRecord(AsyncRecord.AsyncType.Status, token, @class, results),
-                    AsyncRecord.NotifyPrefix => new AsyncRecord(AsyncRecord.AsyncType.Notify, token, @class, results),
-                    _ => throw new NotImplementedException($"unhandled record type: {type}"),
-                };
-            }
-            else if ((recordData[bufferCurrentPos] == ResultRecord.ResultPrefix)
-                || (recordData[bufferCurrentPos] == AsyncRecord.ExecPrefix)
-                || (recordData[bufferCurrentPos] == AsyncRecord.StatusPrefix)
-                || (recordData[bufferCurrentPos] == AsyncRecord.NotifyPrefix))
-            {
-                type = recordData[bufferCurrentPos];
-
-                string stringToken = recordData.Substring(bufferStartPos, bufferCurrentPos);
-
-                if (!int.TryParse(stringToken, out token))
-                {
-                    token = default;
-                }
-
-                bufferStartPos = ++bufferCurrentPos;
-            }
+            tokenEndPos = bufferCurrentPos;
 
             ++bufferCurrentPos;
         }
 
-        return null;
+        if (bufferCurrentPos >= line.Length)
+        {
+            return null; // only digits
+        }
+
+        char type = line[bufferCurrentPos];
+
+        if (type is not (ResultRecord.ResultPrefix or AsyncRecord.ExecPrefix or AsyncRecord.StatusPrefix or AsyncRecord.NotifyPrefix))
+        {
+            return null; // missing prefix
+        }
+
+        int classEndPos = line.IndexOf(',', ++bufferCurrentPos);
+
+        if (classEndPos < 0)
+        {
+            classEndPos = line.Length;
+        }
+
+        string @class = line[bufferCurrentPos..classEndPos];
+
+        if (!IsValidClass(@class))
+        {
+            return null; // not GDB/MI output
+        }
+
+        if (!int.TryParse(line.AsSpan(0, tokenEndPos + 1), out int token))
+        {
+            token = default;
+        }
+
+        bufferCurrentPos = classEndPos + 1;
+
+        string data = bufferCurrentPos < line.Length ? line[bufferCurrentPos..] : string.Empty;
+
+        var results = FilterDuplicateKeys(ParseBuffer(data));
+
+        return type switch
+        {
+            ResultRecord.ResultPrefix => new ResultRecord(token, @class, results),
+            AsyncRecord.ExecPrefix => new AsyncRecord(AsyncRecord.AsyncType.Exec, token, @class, results),
+            AsyncRecord.StatusPrefix => new AsyncRecord(AsyncRecord.AsyncType.Status, token, @class, results),
+            AsyncRecord.NotifyPrefix => new AsyncRecord(AsyncRecord.AsyncType.Notify, token, @class, results),
+            var t => throw new NotImplementedException($"unhandled prefix: {t}"),
+        };
+    }
+
+    /// <summary>
+    /// Result and async classes are non-empty identifiers such as <c>done</c> or <c>thread-group-added</c>.
+    /// </summary>
+    static private bool IsValidClass(string @class)
+    {
+        return @class.Length > 0 && @class.All(c => char.IsAsciiLetterOrDigit(c) || c == '-' || c == '_');
     }
 
     static private IList<Value> FilterDuplicateKeys(IList<Value> list)

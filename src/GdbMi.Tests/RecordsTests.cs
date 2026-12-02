@@ -9,10 +9,13 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 public class RecordsTests
 {
     [TestMethod]
-    public void ParseInvalidLines()
+    [DataRow("")]
+    [DataRow("\t\t\t\t\t")]
+    [DataRow("Hello, World!")]
+    [DataRow("12345")]
+    public void ParseInvalidLines(string line)
     {
-        Assert.IsNull(Interpreter.ParseOutput(""));
-        Assert.IsNull(Interpreter.ParseOutput("\t\t\t\t\t"));
+        Assert.IsNull(Interpreter.ParseOutput(line));
     }
 
     [TestMethod]
@@ -68,17 +71,17 @@ public class RecordsTests
     }
 
     [TestMethod]
-    public void ParseResultRecordToken()
+    [DataRow(int.MaxValue, "done")]
+    [DataRow(int.MaxValue, "running")]
+    [DataRow(int.MaxValue, "connected")]
+    [DataRow(int.MaxValue, "error")]
+    [DataRow(int.MaxValue, "exit")]
+    public void ParseResultRecordToken(int token, string @class)
     {
-        string[] classes = ["done", "running", "connected", "error", "exit"];
-
-        foreach (var @class in classes)
-        {
-            var record = Interpreter.ParseOutput($"{int.MaxValue}^{@class}");
-            Assert.IsInstanceOfType(record, typeof(ResultRecord));
-            Assert.AreEqual(int.MaxValue, (record as ResultRecord).Token);
-            Assert.AreEqual(@class, (record as ResultRecord).Class);
-        }
+        var record = Interpreter.ParseOutput($"{token}^{@class}");
+        Assert.IsInstanceOfType(record, typeof(ResultRecord));
+        Assert.AreEqual(token, (record as ResultRecord).Token);
+        Assert.AreEqual(@class, (record as ResultRecord).Class);
     }
 
     [TestMethod]

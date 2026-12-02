@@ -84,15 +84,12 @@ public class Session : RedirectProcess
     /// <inheritdoc/>
     internal override void HandleStdout(string stdout)
     {
-        if (string.IsNullOrWhiteSpace(stdout))
-        {
-            return;
-        }
-
         var record = Interpreter.ParseOutput(stdout);
 
         switch (record)
         {
+            case null:
+                return;
             case PromptRecord:
                 break;
             case AsyncRecord:
@@ -101,6 +98,8 @@ public class Session : RedirectProcess
                 break;
             case ResultRecord:
                 break;
+            default:
+                throw new NotImplementedException();
         }
 
         if (record is ResultRecord resultRecord && sessionCommands.TryRemove(resultRecord.Token, out var commandData))
