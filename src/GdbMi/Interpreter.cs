@@ -155,26 +155,25 @@ public static class Interpreter
                 bufferStartPos = ++bufferCurrentPos;
             }
 
-            if ((buffer[bufferCurrentPos] == '[') || (buffer[bufferCurrentPos] == '{'))
+            if (insideQuotationEnclosure)
+            {
+                // Structural characters are only meaningful outside c-strings.
+                if ((buffer[bufferCurrentPos] == '\"') && (buffer[bufferCurrentPos - 1] != '\\')) // non-escaped quotation
+                {
+                    --enclosureCount;
+
+                    insideQuotationEnclosure = false;
+                }
+            }
+            else if ((buffer[bufferCurrentPos] == '[') || (buffer[bufferCurrentPos] == '{') || (buffer[bufferCurrentPos] == '\"'))
             {
                 ++enclosureCount;
+
+                insideQuotationEnclosure = buffer[bufferCurrentPos] == '\"';
             }
             else if ((buffer[bufferCurrentPos] == ']') || (buffer[bufferCurrentPos] == '}'))
             {
                 --enclosureCount;
-            }
-            else if ((buffer[bufferCurrentPos] == '\"') && (buffer[Math.Max(0, bufferCurrentPos - 1)] != '\\')) // non-escaped quotation
-            {
-                if (insideQuotationEnclosure)
-                {
-                    --enclosureCount;
-                }
-                else
-                {
-                    ++enclosureCount;
-                }
-
-                insideQuotationEnclosure = !insideQuotationEnclosure;
             }
 
             // Handle a nested enclosure, const-variable, or the end of a string.
