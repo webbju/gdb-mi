@@ -52,6 +52,7 @@ public abstract class RedirectProcess : IDisposable
         set => standardInputWriter = TextWriter.Synchronized(value ?? throw new ArgumentNullException(nameof(value)));
     }
 
+    /// <inheritdoc/>
     public void Dispose()
     {
         Dispose(true);
@@ -149,10 +150,21 @@ public abstract class RedirectProcess : IDisposable
 
         Log.Debug($"[{nameof(RedirectProcess)}] ProcessStdout: {args.Data}");
 
+        if (args.Data is null)
+        {
+            HandleStdoutClosed();
+            return;
+        }
+
         HandleStdout(args.Data);
     }
 
     internal virtual void HandleStdout(string stdout)
+    {
+        // Default implementation does nothing
+    }
+
+    internal virtual void HandleStdoutClosed()
     {
         // Default implementation does nothing
     }
@@ -164,9 +176,22 @@ public abstract class RedirectProcess : IDisposable
         lastOutputTimestamp = Environment.TickCount;
 
         Log.Debug($"[{nameof(RedirectProcess)}] ProcessStderr: {args.Data}");
+
+        if (args.Data is null)
+        {
+            HandleStderrClosed();
+            return;
+        }
+
+        HandleStderr(args.Data);
     }
 
     internal virtual void HandleStderr(string stderr)
+    {
+        // Default implementation does nothing
+    }
+
+    internal virtual void HandleStderrClosed()
     {
         // Default implementation does nothing
     }
@@ -178,6 +203,8 @@ public abstract class RedirectProcess : IDisposable
         if (sender is Process p)
         {
             Log.Debug($"[{nameof(RedirectProcess)}] {p.StartInfo.FileName} exited ({p.ExitCode}) in {Environment.TickCount - startTimestamp} ms");
+
+            HandleExit(p.ExitCode);
         }
     }
 

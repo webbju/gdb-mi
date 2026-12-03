@@ -11,8 +11,6 @@ using GdbMi.Records;
 
 public class Session : RedirectProcess
 {
-    private readonly ConcurrentQueue<string> responseBuffer = new ();
-
     private readonly ConcurrentDictionary<int, CommandData<Record>> sessionCommands = new ();
 
     private int commandToken;
@@ -37,6 +35,8 @@ public class Session : RedirectProcess
         {
             throw new ArgumentException($"'{nameof(command)}' cannot be null or whitespace.", nameof(command));
         }
+
+        cancellationToken.ThrowIfCancellationRequested();
 
         var userToken = Regex.Match(command, @"^\d+", RegexOptions.IgnoreCase);
 
@@ -84,7 +84,21 @@ public class Session : RedirectProcess
             while (!sessionCommands.TryAdd(token, commandData));
         }
 
-        await SendCommandAsync(FormattableString.Invariant($"{commandData.Token}{commandData.Command}"), cancellationToken).ConfigureAwait(false);
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+
+        try
+        {
+            await SendCommandAsync(FormattableString.Invariant($"{commandData.Token}{commandData.Command}"), cts.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException e)
+        {
+            tcs.TrySetCanceled(e.CancellationToken);
+        }
+        catch (Exception e)
+        {
+            tcs.TrySetException(e);
+            throw;
+        }
 
         return commandData;
     }
@@ -97,11 +111,6 @@ public class Session : RedirectProcess
         ResultDelegate = @delegate,
         CancellationToken = cancellationToken,
     };
-
-    private void ProcessStdout(object sender, DataReceivedEventArgs args)
-    {
-        HandleStdout(args.Data);
-    }
 
     /// <inheritdoc/>
     internal override void HandleStdout(string stdout)
@@ -139,7 +148,5 @@ public class Session : RedirectProcess
                 commandData.CompletionSource?.SetException(e);
             }
         }
-
-        //responseBuffer.Enqueue(stdout);
     }
 }
