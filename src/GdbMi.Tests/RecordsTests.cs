@@ -21,8 +21,8 @@ public class RecordsTests
     [TestMethod]
     public void ParsePromptRecord()
     {
-        var promptRecord = Interpreter.ParseOutput("(gdb)");
-        Assert.IsInstanceOfType(promptRecord, typeof(PromptRecord));
+        var record = Interpreter.ParseOutput("(gdb)");
+        Assert.IsInstanceOfType(record, typeof(PromptRecord));
     }
 
     [TestMethod]
@@ -75,6 +75,16 @@ public class RecordsTests
         Assert.IsInstanceOfType(record, typeof(ResultRecord));
         Assert.AreEqual(token, (record as ResultRecord).Token);
         Assert.AreEqual(@class, (record as ResultRecord).Class);
+        Assert.AreEqual($"^{@class}", record.ToString());
+    }
+
+    [TestMethod]
+    [DataRow("^done,a=")]
+    [DataRow("^done,a=\"unterminated")]
+    public void ParseMalformedResultsDoesNotThrow(string line)
+    {
+        var record = Interpreter.ParseOutput(line);
+        Assert.IsInstanceOfType(record, typeof(ResultRecord));
     }
 
     [TestMethod]

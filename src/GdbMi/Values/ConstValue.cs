@@ -32,6 +32,7 @@ public class ConstValue : Value, IEquatable<ConstValue>
     /// <summary>
     /// Gets the <c>c-string</c> value represented by this object.
     /// </summary>
+    /// <remarks>The value is unescaped: e.g. the c-string <c>"a\"b\n"</c> is represented as <c>a"b</c> followed by a newline.</remarks>
     public string Value { get; }
 
     /// <inheritdoc/>
@@ -53,12 +54,6 @@ public class ConstValue : Value, IEquatable<ConstValue>
     }
 
     /// <inheritdoc/>
-    public override IEnumerator<Value> GetEnumerator()
-    {
-        yield return this;
-    }
-
-    /// <inheritdoc/>
     public override int GetHashCode()
     {
         return HashCode.Combine(Value);
@@ -67,6 +62,12 @@ public class ConstValue : Value, IEquatable<ConstValue>
     /// <inheritdoc/>
     public override string ToString()
     {
-        return $"\"{Value}\"";
+        return $"\"{CString.Escape(Value)}\"";
+    }
+
+    /// <inheritdoc/>
+    public override IEnumerator<Value> GetEnumerator()
+    {
+        yield return this;
     }
 }

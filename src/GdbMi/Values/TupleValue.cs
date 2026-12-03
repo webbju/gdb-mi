@@ -15,9 +15,9 @@ using System.Text;
 /// </remarks>
 public class TupleValue : Value, IEquatable<TupleValue>
 {
-    private readonly ReadOnlyDictionary<string, ResultValue> values;
+    protected readonly ReadOnlyDictionary<string, ResultValue> values;
 
-    private readonly IReadOnlyList<string> order;
+    protected readonly IReadOnlyList<string> order;
 
     /// <summary>
     /// Constructs <c>TupleValue</c> with specified values.

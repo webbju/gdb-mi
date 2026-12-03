@@ -36,15 +36,15 @@ public static class Interpreter
 
             case var _ when line[0] == StreamRecord.ConsolePrefix:
                 // Console stream record.
-                return new StreamRecord(StreamRecord.StreamType.Console, line[1..].Trim(['\"']));
+                return new StreamRecord(StreamRecord.StreamType.Console, CString.UnquoteAndUnescape(line[1..]));
 
             case var _ when line[0] == StreamRecord.TargetPrefix:
                 // Target stream record.
-                return new StreamRecord(StreamRecord.StreamType.Target, line[1..].Trim(['\"']));
+                return new StreamRecord(StreamRecord.StreamType.Target, CString.UnquoteAndUnescape(line[1..]));
 
             case var _ when line[0] == StreamRecord.LogPrefix:
                 // Log stream record.
-                return new StreamRecord(StreamRecord.StreamType.Log, line[1..].Trim(['\"']));
+                return new StreamRecord(StreamRecord.StreamType.Log, CString.UnquoteAndUnescape(line[1..]));
         }
 
         int bufferStartPos = 0;
@@ -150,6 +150,8 @@ public static class Interpreter
 
         bool insideQuotationEnclosure = false;
 
+        bool escapeSequence = false;
+
         string enclosureVariable = string.Empty;
 
         while (bufferCurrentPos < buffer.Length)
@@ -159,12 +161,26 @@ public static class Interpreter
                 enclosureVariable = buffer[bufferStartPos..bufferCurrentPos];
 
                 bufferStartPos = ++bufferCurrentPos;
+
+                if (bufferCurrentPos >= buffer.Length)
+                {
+                    break; // malformed: variable without a value
+                }
             }
 
             if (insideQuotationEnclosure)
             {
                 // Structural characters are only meaningful outside c-strings.
-                if ((buffer[bufferCurrentPos] == '\"') && (buffer[bufferCurrentPos - 1] != '\\')) // non-escaped quotation
+                // Track escapes so that \" does not close the string but \\" does.
+                if (escapeSequence)
+                {
+                    escapeSequence = false;
+                }
+                else if (buffer[bufferCurrentPos] == '\\')
+                {
+                    escapeSequence = true;
+                }
+                else if (buffer[bufferCurrentPos] == '\"')
                 {
                     --enclosureCount;
 
@@ -223,7 +239,7 @@ public static class Interpreter
                 }
                 else
                 {
-                    string constValueStr = enclosedSegment.Trim(['"']); // remove quotation-marks container
+                    string constValueStr = CString.UnquoteAndUnescape(enclosedSegment);
 
                     var constValue = new ConstValue(constValueStr);
 
@@ -242,6 +258,8 @@ public static class Interpreter
                 enclosureVariable = string.Empty;
 
                 insideQuotationEnclosure = false;
+
+                escapeSequence = false;
 
                 ++bufferCurrentPos;
 

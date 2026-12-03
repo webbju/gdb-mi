@@ -2,6 +2,8 @@ namespace GdbMi.Records;
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Text;
 using GdbMi.Values;
 
 /// <summary>
@@ -56,4 +58,21 @@ public class ResultRecord : Record
     /// </summary>
     /// <remarks>The class is one of: <c>"done" | "running" | "connected" | "error" | "exit"</c>.</remarks>
     public string Class { get; init; }
+
+    /// <inheritdoc/>
+    public override string ToString()
+    {
+        var builder = new StringBuilder();
+
+        builder.Append(ResultPrefix);
+
+        builder.Append(Class);
+
+        foreach (int i in Enumerable.Range(0, order.Count))
+        {
+            builder.Append($",{order[i]}={this[order[i]]}");
+        }
+
+        return builder.ToString();
+    }
 }
