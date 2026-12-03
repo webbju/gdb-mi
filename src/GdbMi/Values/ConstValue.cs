@@ -1,6 +1,7 @@
 namespace GdbMi.Values;
 
 using System;
+using System.Collections.Generic;
 
 /// <summary>
 /// <c>ConstValue</c> is represents a single (constant) <c>c-string</c> value.
@@ -49,6 +50,12 @@ public class ConstValue : Value, IEquatable<ConstValue>
     public bool Equals(ConstValue other)
     {
         return Equals(Value, other?.Value);
+    }
+
+    /// <inheritdoc/>
+    public override IEnumerator<Value> GetEnumerator()
+    {
+        yield return this;
     }
 
     /// <inheritdoc/>

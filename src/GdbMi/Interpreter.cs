@@ -128,7 +128,7 @@ public static class Interpreter
                     break;
 
                 case TupleValue tuple:
-                    results.AddRange(tuple.Values);
+                    results.AddRange(tuple);
                     break;
             }
         }

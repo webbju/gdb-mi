@@ -101,8 +101,7 @@ public class RecordsTests
 
         var features = (record as ResultRecord)["features"];
         Assert.IsInstanceOfType(features, typeof(ListValue));
-        Assert.AreEqual(new ConstValue("async"), features[0]);
-        Assert.AreEqual(new ConstValue("breakpoint-notifications"), features[1]);
+        Assert.AreSequenceEqual([new ConstValue("async"), new ConstValue("breakpoint-notifications")], features);
         Assert.AreEqual("[\"async\",\"breakpoint-notifications\"]", features.ToString());
     }
 
@@ -114,7 +113,29 @@ public class RecordsTests
         Assert.AreEqual(0, (record as ResultRecord).Token);
         Assert.AreEqual("done", (record as ResultRecord).Class);
         Assert.IsInstanceOfType((record as ResultRecord)["numchild"], typeof(ConstValue));
-        Assert.IsInstanceOfType((record as ResultRecord)["children"], typeof(ListValue));
+
+        var children = (record as ResultRecord)["children"];
+        Assert.IsInstanceOfType(children, typeof(ListValue));
+        Assert.IsInstanceOfType(children[0], typeof(ResultValue));
+        Assert.IsInstanceOfType((children[0] as ResultValue).Value, typeof(TupleValue));
+        Assert.AreEqual("[child={name=\"name\",exp=\"exp\",numchild=\"0\",value=\"value\",type=\"type\"}]", children.ToString());
+    }
+
+    [TestMethod]
+    public void ParseResultRecordWithNestedLists()
+    {
+        var record = Interpreter.ParseOutput("^done,children=[[\"a\",\"b\"],[\"c\"],[]]");
+        Assert.IsInstanceOfType(record, typeof(ResultRecord));
+        Assert.AreEqual(0, (record as ResultRecord).Token);
+        Assert.AreEqual("done", (record as ResultRecord).Class);
+
+        var children = (record as ResultRecord)["children"];
+        Assert.IsInstanceOfType(children, typeof(ListValue));
+        Assert.HasCount(3, children as ListValue);
+        Assert.IsInstanceOfType(children[0], typeof(ListValue));
+        Assert.IsInstanceOfType(children[1], typeof(ListValue));
+        Assert.IsInstanceOfType(children[2], typeof(ListValue));
+        Assert.AreEqual("[[\"a\",\"b\"],[\"c\"],[]]", children.ToString());
     }
 
     [TestMethod]
@@ -158,7 +179,8 @@ public class RecordsTests
         Assert.AreEqual("done", (record as ResultRecord).Class);
 
         var tuple = record["x"];
-        Assert.AreEqual(2, tuple.Count);
+        Assert.IsInstanceOfType(tuple, typeof(TupleValue));
+        Assert.HasCount(2, tuple);
         Assert.AreEqual(new ConstValue("3"), tuple["a"]);
         Assert.AreEqual("{b=\"2\",a=\"3\"}", tuple.ToString());
     }

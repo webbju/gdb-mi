@@ -88,14 +88,6 @@ public class TupleValue : Value, IEquatable<TupleValue>
         get => order.Count;
     }
 
-    /// <summary>
-    /// Gets the entries of the list, in order.
-    /// </summary>
-    public IReadOnlyCollection<ResultValue> Values
-    {
-        get => new ReadOnlyCollection<ResultValue>(order.Select(key => values[key]).ToList());
-    }
-
     /// <inheritdoc/>
     public override Value this[string key]
     {
@@ -179,5 +171,14 @@ public class TupleValue : Value, IEquatable<TupleValue>
         builder.Append('}');
 
         return builder.ToString();
+    }
+
+    /// <inheritdoc/>
+    public override IEnumerator<Value> GetEnumerator()
+    {
+        foreach (var key in order)
+        {
+            yield return values[key];
+        }
     }
 }

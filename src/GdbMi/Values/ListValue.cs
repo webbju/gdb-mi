@@ -1,6 +1,7 @@
 ﻿namespace GdbMi.Values;
 
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -11,7 +12,7 @@ using System.Linq;
 /// <remarks>
 /// <see href="https://sourceware.org/gdb/onlinedocs/gdb/GDB_002fMI-Output-Syntax.html#GDB_002fMI-Output-Syntax"/>
 /// </remarks>
-public class ListValue : Value, IEquatable<ListValue>
+public class ListValue : Value, IEquatable<ListValue>, IReadOnlyList<Value>
 {
     /// <remarks>Despite naming. ReadOnlyCollection implements IReadOnlyList.</remarks>
     private readonly ReadOnlyCollection<Value> values;
@@ -37,14 +38,6 @@ public class ListValue : Value, IEquatable<ListValue>
     public override int Count
     {
         get => values.Count;
-    }
-
-    /// <summary>
-    /// Gets the entries of the list, in order.
-    /// </summary>
-    public IReadOnlyCollection<Value> Values
-    {
-        get => values;
     }
 
     /// <inheritdoc/>
@@ -88,5 +81,11 @@ public class ListValue : Value, IEquatable<ListValue>
     public override string ToString()
     {
         return $"[{string.Join(",", values.Select(r => $"{r}"))}]";
+    }
+
+    /// <inheritdoc/>
+    public override IEnumerator<Value> GetEnumerator()
+    {
+        return values.GetEnumerator();
     }
 }

@@ -1,6 +1,7 @@
 ﻿namespace GdbMi.Values;
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 
 /// <summary>
@@ -112,5 +113,11 @@ public class ResultValue : Value, IEquatable<ResultValue>
     public override string ToString()
     {
         return $"{Variable}={Value}";
+    }
+
+    /// <inheritdoc/>
+    public override IEnumerator<Value> GetEnumerator()
+    {
+        return Value.GetEnumerator();
     }
 }

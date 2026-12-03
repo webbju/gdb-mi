@@ -1,12 +1,14 @@
 ﻿namespace GdbMi.Values;
 
 using System;
+using System.Collections;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 
 /// <summary>
 /// <c>Value</c> provides an abstract base for all GDB/MI values.
 /// </summary>
-public abstract class Value
+public abstract class Value : IReadOnlyList<Value>
 {
     /// <summary>
     /// Default constructor.
@@ -65,4 +67,9 @@ public abstract class Value
 
         return false;
     }
+
+    /// <inheritdoc/>
+    public abstract IEnumerator<Value> GetEnumerator();
+
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }
