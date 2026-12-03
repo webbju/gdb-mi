@@ -46,6 +46,22 @@ public class SessionTests
     }
 
     [TestMethod]
+    [DataRow("info registers", "-interpreter-exec console \"info registers\"")]
+    [DataRow("print \"hi\"", "-interpreter-exec console \"print \\\"hi\\\"\"")]
+    [DataRow("print \"C:\\\\\"", "-interpreter-exec console \"print \\\"C:\\\\\\\\\\\"\"")]
+    public async Task SendCommandInterpreterExec(string cli, string expected)
+    {
+        var stdin = new StringWriter();
+        var session = new Session(new Mock<Process>().Object) { StandardInputWriter = stdin };
+
+        var command = await session.SendCommandAsync($"111{cli}", null, TestContext.CancellationToken);
+
+        Assert.AreEqual(111, command.Token);
+        Assert.AreEqual(expected, command.Command);
+        Assert.AreEqual($"111{expected}{stdin.NewLine}", stdin.ToString());
+    }
+
+    [TestMethod]
     public async Task MockSessionResponse()
     {
         var waitHandle = new AutoResetEvent(false);

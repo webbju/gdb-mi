@@ -55,7 +55,7 @@ public class Session : RedirectProcess
         }
         else if (command[0] != '-')
         {
-            command = $"-interpreter-exec console \"{command}\"";
+            command = $"-interpreter-exec console \"{CString.Escape(command)}\"";
         }
 
         CommandData<Record> commandData;
