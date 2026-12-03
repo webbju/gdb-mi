@@ -64,14 +64,15 @@ public class RecordsTests
     }
 
     [TestMethod]
+    [DataRow(null, "done")]
     [DataRow(int.MaxValue, "done")]
     [DataRow(int.MaxValue, "running")]
     [DataRow(int.MaxValue, "connected")]
     [DataRow(int.MaxValue, "error")]
     [DataRow(int.MaxValue, "exit")]
-    public void ParseResultRecordToken(int token, string @class)
+    public void ParseResultRecordToken(int? token, string @class)
     {
-        var record = Interpreter.ParseOutput($"{token}^{@class}");
+        var record = Interpreter.ParseOutput($"{(token?.ToString() ?? "")}^{@class}");
         Assert.IsInstanceOfType(record, typeof(ResultRecord));
         Assert.AreEqual(token, (record as ResultRecord).Token);
         Assert.AreEqual(@class, (record as ResultRecord).Class);
@@ -92,7 +93,7 @@ public class RecordsTests
     {
         var record = Interpreter.ParseOutput("^done,value=\"0xefffeb7c\"");
         Assert.IsInstanceOfType(record, typeof(ResultRecord));
-        Assert.AreEqual(0, (record as ResultRecord).Token);
+        Assert.IsNull((record as ResultRecord).Token);
         Assert.AreEqual("done", (record as ResultRecord).Class);
 
         var resultValue = (record as ResultRecord)["value"];
@@ -106,7 +107,7 @@ public class RecordsTests
     {
         var record = Interpreter.ParseOutput("^done,features=[\"async\",\"breakpoint-notifications\"]");
         Assert.IsInstanceOfType(record, typeof(ResultRecord));
-        Assert.AreEqual(0, (record as ResultRecord).Token);
+        Assert.IsNull((record as ResultRecord).Token);
         Assert.AreEqual("done", (record as ResultRecord).Class);
 
         var features = (record as ResultRecord)["features"];
@@ -120,7 +121,7 @@ public class RecordsTests
     {
         var record = Interpreter.ParseOutput("^done,numchild=\"1\",children=[child={name=\"name\",exp=\"exp\",numchild=\"0\",value=\"value\",type=\"type\"}]");
         Assert.IsInstanceOfType(record, typeof(ResultRecord));
-        Assert.AreEqual(0, (record as ResultRecord).Token);
+        Assert.IsNull((record as ResultRecord).Token);
         Assert.AreEqual("done", (record as ResultRecord).Class);
         Assert.IsInstanceOfType((record as ResultRecord)["numchild"], typeof(ConstValue));
 
@@ -136,7 +137,7 @@ public class RecordsTests
     {
         var record = Interpreter.ParseOutput("^done,children=[[\"a\",\"b\"],[\"c\"],[]]");
         Assert.IsInstanceOfType(record, typeof(ResultRecord));
-        Assert.AreEqual(0, (record as ResultRecord).Token);
+        Assert.IsNull((record as ResultRecord).Token);
         Assert.AreEqual("done", (record as ResultRecord).Class);
 
         var children = (record as ResultRecord)["children"];
@@ -153,7 +154,7 @@ public class RecordsTests
     {
         var record = Interpreter.ParseOutput("^done,groups=[{id=\"17\",type=\"process\",pid=\"yyy\",num_children=\"2\"}]");
         Assert.IsInstanceOfType(record, typeof(ResultRecord));
-        Assert.AreEqual(0, (record as ResultRecord).Token);
+        Assert.IsNull((record as ResultRecord).Token);
         Assert.AreEqual("done", (record as ResultRecord).Class);
 
         var groups = (record as ResultRecord)["groups"];
@@ -171,12 +172,13 @@ public class RecordsTests
         var record = Interpreter.ParseOutput("+download,{section=\".text\",section-sent=\"512\",section-size=\"6668\",total-sent=\"512\",total-size=\"9880\"}");
         Assert.IsInstanceOfType(record, typeof(AsyncRecord));
         Assert.AreEqual(AsyncRecord.AsyncType.Status, (record as AsyncRecord).Type);
-        Assert.AreEqual(0, (record as AsyncRecord).Token);
+        Assert.IsNull((record as AsyncRecord).Token);
         Assert.AreEqual("download", (record as AsyncRecord).Class);
 
         Assert.AreEqual(5, record.Count);
         Assert.AreEqual(new ConstValue(".text"), record["section"]);
         Assert.AreEqual(new ConstValue("512"), record["section-sent"]);
+        Assert.AreEqual(new ConstValue("6668"), record["section-size"]);
         Assert.AreEqual(new ConstValue("9880"), record["total-size"]);
     }
 
@@ -185,7 +187,7 @@ public class RecordsTests
     {
         var record = Interpreter.ParseOutput("^done,x={a=\"1\",b=\"2\",a=\"3\"}");
         Assert.IsInstanceOfType(record, typeof(ResultRecord));
-        Assert.AreEqual(0, (record as ResultRecord).Token);
+        Assert.IsNull((record as ResultRecord).Token);
         Assert.AreEqual("done", (record as ResultRecord).Class);
 
         var tuple = record["x"];
@@ -220,7 +222,7 @@ public class RecordsTests
 
         var record = Interpreter.ParseOutput("*stopped,reason=\"signal - received\",signal-name=\"SIGSEGV\",signal-meaning=\"Segmentation fault\",reason=\"signal - received\",signal-name=\"SIGSEGV\",signal-meaning=\"Segmentation fault\",reason=\"exited - signalled\",signal-name=\"SIGTERM\",signal-meaning=\"termination request, sent to the program\"");
         Assert.IsInstanceOfType(record, typeof(AsyncRecord));
-        Assert.AreEqual(0, (record as AsyncRecord).Token);
+        Assert.IsNull((record as AsyncRecord).Token);
         Assert.AreEqual("stopped", (record as AsyncRecord).Class);
 
         Assert.AreEqual(new ConstValue("exited - signalled"), (record as AsyncRecord)["reason"]);

@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using GdbMi.Records;
 using GdbMi.Values;
@@ -86,10 +87,8 @@ public static class Interpreter
             return null; // not GDB/MI output
         }
 
-        if (!int.TryParse(line.AsSpan(0, tokenEndPos + 1), out int token))
-        {
-            token = default;
-        }
+        // A token is "any sequence of digits". Tokens too large for int cannot belong to a Session command, so are treated as absent.
+        int? token = int.TryParse(line.AsSpan(0, tokenEndPos + 1), NumberStyles.None, CultureInfo.InvariantCulture, out int parsedToken) ? parsedToken : null;
 
         bufferCurrentPos = classEndPos + 1;
 

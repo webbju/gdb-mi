@@ -26,7 +26,7 @@ public class ResultRecord : Record
     /// <param name="class">Record class.</param>
     /// <param name="values">Values used to initialise underlying <seealso cref="TupleValue"/> collection.</param>
     /// <exception cref="ArgumentException"><paramref name="class"/> must not be null or empty.</exception>
-    public ResultRecord(int token, string @class, IList<Value> values)
+    public ResultRecord(int? token, string @class, IList<Value> values)
         : base(values)
     {
         if (string.IsNullOrWhiteSpace(@class))
@@ -50,8 +50,8 @@ public class ResultRecord : Record
     /// <summary>
     /// Gets the result record token.
     /// </summary>
-    /// <remarks>The token is any sequence of digits specified by the user when issuing the command.</remarks>
-    public int Token { get; init; }
+    /// <remarks>The token is any sequence of digits specified by the user when issuing the command, or <c>null</c> when the record carries no token (or one too large for <see cref="int"/>).</remarks>
+    public int? Token { get; init; }
 
     /// <summary>
     /// Gets the result record class.

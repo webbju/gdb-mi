@@ -133,7 +133,7 @@ public class Session : RedirectProcess
                 throw new NotImplementedException();
         }
 
-        if (record is ResultRecord resultRecord && sessionCommands.TryRemove(resultRecord.Token, out var commandData))
+        if (record is ResultRecord { Token: int token } resultRecord && sessionCommands.TryRemove(token, out var commandData))
         {
             try
             {
