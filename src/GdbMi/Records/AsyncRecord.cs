@@ -33,10 +33,10 @@ public class AsyncRecord : Record
     /// <param name="type">Record type.</param>
     /// <param name="token">Record token.</param>
     /// <param name="class">Record class.</param>
-    /// <param name="values">Values used to initialise underlying <seealso cref="TupleValue"/> collection.</param>
+    /// <param name="results">Results used to initialise underlying <seealso cref="TupleValue"/> collection.</param>
     /// <exception cref="ArgumentException"><paramref name="class"/> must not be null or empty.</exception>
-    public AsyncRecord(AsyncType type, int? token, string @class, IList<Value> values)
-        : base(values)
+    public AsyncRecord(AsyncType type, int? token, string @class, IEnumerable<Result> results)
+        : base(results)
     {
         if (string.IsNullOrEmpty(@class))
         {

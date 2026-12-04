@@ -21,10 +21,6 @@ public static class ValueExtensions
                 result = constValue.Value;
                 return true;
 
-            case var v when v is ResultValue resultValue && resultValue.Value is ConstValue constValue:
-                result = constValue.Value;
-                return true;
-
             default:
                 result = default;
                 return false;
@@ -44,9 +40,6 @@ public static class ValueExtensions
             case var v when v is ConstValue constValue:
                 return int.TryParse(constValue.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out result);
 
-            case var v when v is ResultValue resultValue && resultValue.Value is ConstValue constValue:
-                return int.TryParse(constValue.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out result);
-
             default:
                 result = default;
                 return false;
@@ -64,9 +57,6 @@ public static class ValueExtensions
         switch (value)
         {
             case var v when v is ConstValue constValue:
-                return long.TryParse(constValue.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out result);
-
-            case var v when v is ResultValue resultValue && resultValue.Value is ConstValue constValue:
                 return long.TryParse(constValue.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out result);
 
             default:

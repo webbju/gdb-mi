@@ -20,14 +20,14 @@ public class ResultRecord : Record
     public const char ResultPrefix = '^';
 
     /// <summary>
-    /// Constructs <c>ResultRecord</c> with specified values.
+    /// Constructs <c>ResultRecord</c> with specified results.
     /// </summary>
     /// <param name="token">Record token.</param>
     /// <param name="class">Record class.</param>
-    /// <param name="values">Values used to initialise underlying <seealso cref="TupleValue"/> collection.</param>
+    /// <param name="results">Results used to initialise underlying <seealso cref="TupleValue"/> collection.</param>
     /// <exception cref="ArgumentException"><paramref name="class"/> must not be null or empty.</exception>
-    public ResultRecord(int? token, string @class, IList<Value> values)
-        : base(values)
+    public ResultRecord(int? token, string @class, IEnumerable<Result> results)
+        : base(results)
     {
         if (string.IsNullOrWhiteSpace(@class))
         {
@@ -68,9 +68,9 @@ public class ResultRecord : Record
 
         builder.Append(Class);
 
-        foreach (int i in Enumerable.Range(0, order.Count))
+        foreach (Result result in Results)
         {
-            builder.Append($",{order[i]}={this[order[i]]}");
+            builder.Append($",{result}");
         }
 
         return builder.ToString();

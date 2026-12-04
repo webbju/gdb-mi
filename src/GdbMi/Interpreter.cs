@@ -114,30 +114,42 @@ public static class Interpreter
         return @class.Length > 0 && @class.All(c => char.IsAsciiLetterOrDigit(c) || c == '-' || c == '_');
     }
 
-    static private List<Value> SelectRecordResults(IList<Value> list)
+    static private List<Result> SelectRecordResults(List<ListElement> elements)
     {
-        var results = new List<Value>(list.Count);
+        var results = new List<Result>(elements.Count);
 
-        foreach (Value value in list)
+        foreach (ListElement element in elements)
         {
-            switch (value)
+            if (element.IsResult)
             {
-                case ResultValue result:
-                    results.Add(result);
-                    break;
-
-                case TupleValue tuple:
-                    results.AddRange(tuple);
-                    break;
+                results.Add(element.ToResult());
+            }
+            else if (element.Value is TupleValue tuple)
+            {
+                results.AddRange(tuple.Results); // unnamed tuple, e.g. +download,{section=".text",...}
             }
         }
 
         return results;
     }
 
-    static private IList<Value> ParseBuffer(string buffer)
+    /// <summary>
+    /// A tuple of results; every element must be named.
+    /// </summary>
+    /// <exception cref="ArgumentException">An element of the tuple is unnamed.</exception>
+    static private TupleValue CreateTuple(List<ListElement> elements)
     {
-        var results = new List<Value>();
+        if (!elements.TrueForAll(e => e.IsResult))
+        {
+            throw new ArgumentException("tuple contains unnamed values.", nameof(elements));
+        }
+
+        return new TupleValue(elements.ConvertAll(e => e.ToResult()));
+    }
+
+    static private List<ListElement> ParseBuffer(string buffer)
+    {
+        var results = new List<ListElement>();
 
         int bufferStartPos = 0;
 
@@ -202,55 +214,22 @@ public static class Interpreter
             {
                 string enclosedSegment = buffer[bufferStartPos..(bufferCurrentPos + 1)];
 
+                Value value;
+
                 if (enclosedSegment.StartsWith('[') && enclosedSegment.EndsWith(']'))
                 {
-                    string listValueStr = enclosedSegment[1..^1]; // remove exactly one [] container
-
-                    var nestedResults = ParseBuffer(listValueStr);
-
-                    var listValue = new ListValue(nestedResults);
-
-                    if (string.IsNullOrEmpty(enclosureVariable))
-                    {
-                        results.Add(listValue);
-                    }
-                    else
-                    {
-                        results.Add(new ResultValue(enclosureVariable, listValue));
-                    }
+                    value = new ListValue(ParseBuffer(enclosedSegment[1..^1])); // remove exactly one [] container
                 }
                 else if (enclosedSegment.StartsWith('{') && enclosedSegment.EndsWith('}'))
                 {
-                    string tupleValueStr = enclosedSegment[1..^1]; // remove exactly one {} container
-
-                    var nestedResults = ParseBuffer(tupleValueStr);
-
-                    var tupleValue = new TupleValue(nestedResults);
-
-                    if (string.IsNullOrEmpty(enclosureVariable))
-                    {
-                        results.Add(tupleValue);
-                    }
-                    else
-                    {
-                        results.Add(new ResultValue(enclosureVariable, tupleValue));
-                    }
+                    value = CreateTuple(ParseBuffer(enclosedSegment[1..^1])); // remove exactly one {} container
                 }
                 else
                 {
-                    string constValueStr = CString.UnquoteAndUnescape(enclosedSegment);
-
-                    var constValue = new ConstValue(constValueStr);
-
-                    if (string.IsNullOrEmpty(enclosureVariable))
-                    {
-                        results.Add(constValue);
-                    }
-                    else
-                    {
-                        results.Add(new ResultValue(enclosureVariable, constValue));
-                    }
+                    value = new ConstValue(CString.UnquoteAndUnescape(enclosedSegment));
                 }
+
+                results.Add(new ListElement(enclosureVariable, value));
 
                 ++enclosuresProcessed;
 

@@ -25,11 +25,11 @@ public abstract class Record : TupleValue
     }
 
     /// <summary>
-    /// Constructs <c>Record</c> with specified values.
+    /// Constructs <c>Record</c> with specified results.
     /// </summary>
-    /// <param name="values">Values used to initialise underlying <seealso cref="TupleValue"/> collection.</param>
-    protected Record(IList<Value> values)
-        : base(values)
+    /// <param name="results">Results used to initialise underlying <seealso cref="TupleValue"/> collection.</param>
+    protected Record(IEnumerable<Result> results)
+        : base(results)
     {
     }
 
