@@ -71,5 +71,6 @@ public abstract class Value : IReadOnlyList<Value>
     /// <inheritdoc/>
     public abstract IEnumerator<Value> GetEnumerator();
 
+    /// <inheritdoc/>
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }

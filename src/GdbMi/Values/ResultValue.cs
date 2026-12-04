@@ -95,12 +95,7 @@ public class ResultValue : Value, IEquatable<ResultValue>
     /// <inheritdoc/>
     public bool Equals(ResultValue other)
     {
-        if (ReferenceEquals(this, other))
-        {
-            return true;
-        }
-
-        return other != null && Equals(Variable, other.Variable) && Equals(Value, other.Value);
+        return ReferenceEquals(this, other) || other is not null && Equals(Variable, other.Variable) && Equals(Value, other.Value);
     }
 
     /// <inheritdoc/>

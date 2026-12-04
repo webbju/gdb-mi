@@ -1,7 +1,6 @@
 ﻿namespace GdbMi.Values;
 
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -23,7 +22,7 @@ public class ListValue : Value, IEquatable<ListValue>, IReadOnlyList<Value>
     /// <param name="values">Values used to initialise underlying collection.</param>
     public ListValue(IList<Value> values)
     {
-        this.values = new ReadOnlyCollection<Value>(values);
+        this.values = new ReadOnlyCollection<Value>(values.ToArray());
     }
 
     /// <summary>
@@ -63,24 +62,26 @@ public class ListValue : Value, IEquatable<ListValue>, IReadOnlyList<Value>
     /// <inheritdoc/>
     public bool Equals(ListValue other)
     {
-        if (ReferenceEquals(this, other))
-        {
-            return true;
-        }
-
-        return other != null && Enumerable.SequenceEqual(values, other.values);
+        return ReferenceEquals(this, other) || other is not null && values.SequenceEqual(other.values);
     }
 
     /// <inheritdoc/>
     public override int GetHashCode()
     {
-        return HashCode.Combine(values);
+        var hash = new HashCode();
+
+        foreach (var v in values)
+        {
+            hash.Add(v);
+        }
+
+        return hash.ToHashCode();
     }
 
     /// <inheritdoc/>
     public override string ToString()
     {
-        return $"[{string.Join(",", values.Select(r => $"{r}"))}]";
+        return $"[{string.Join(",", values.Select(r => r.ToString()))}]";
     }
 
     /// <inheritdoc/>

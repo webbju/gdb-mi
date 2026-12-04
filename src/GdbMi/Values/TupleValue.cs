@@ -137,18 +137,37 @@ public class TupleValue : Value, IEquatable<TupleValue>
     /// <inheritdoc/>
     public bool Equals(TupleValue other)
     {
-        if (ReferenceEquals(this, other))
+        if (other is null)
+        {
+            return false;
+        }
+        else if (ReferenceEquals(this, other))
         {
             return true;
         }
 
-        return other != null && Enumerable.SequenceEqual(order, other.order);
+        foreach (int i in Enumerable.Range(0, order.Count))
+        {
+            if (!string.Equals(order[i], other.order[i], StringComparison.Ordinal) || !Equals(values[order[i]], other.values[other.order[i]]))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <inheritdoc/>
     public override int GetHashCode()
     {
-        return HashCode.Combine(values, order);
+        var hash = new HashCode();
+
+        foreach (var key in order)
+        {
+            hash.Add(values[key]);
+        }
+
+        return hash.ToHashCode();
     }
 
     /// <inheritdoc/>

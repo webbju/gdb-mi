@@ -50,7 +50,7 @@ public class ConstValue : Value, IEquatable<ConstValue>
     /// <inheritdoc/>
     public bool Equals(ConstValue other)
     {
-        return Equals(Value, other?.Value);
+        return ReferenceEquals(this, other) || other is not null && Equals(Value, other.Value);
     }
 
     /// <inheritdoc/>
