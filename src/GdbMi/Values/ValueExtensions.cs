@@ -1,5 +1,7 @@
 ﻿namespace GdbMi.Values;
 
+using System.Globalization;
+
 /// <summary>
 /// <c>ValueExtensions</c> extends <c>Value</c> objects with additional utilties.
 /// </summary>
@@ -40,10 +42,10 @@ public static class ValueExtensions
         switch (value)
         {
             case var v when v is ConstValue constValue:
-                return int.TryParse(constValue.Value, out result);
+                return int.TryParse(constValue.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out result);
 
             case var v when v is ResultValue resultValue && resultValue.Value is ConstValue constValue:
-                return int.TryParse(constValue.Value, out result);
+                return int.TryParse(constValue.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out result);
 
             default:
                 result = default;
@@ -62,10 +64,10 @@ public static class ValueExtensions
         switch (value)
         {
             case var v when v is ConstValue constValue:
-                return long.TryParse(constValue.Value, out result);
+                return long.TryParse(constValue.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out result);
 
             case var v when v is ResultValue resultValue && resultValue.Value is ConstValue constValue:
-                return long.TryParse(constValue.Value, out result);
+                return long.TryParse(constValue.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out result);
 
             default:
                 result = default;
