@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using GdbMi.Records;
+using Serilog;
 
 public class Session : RedirectProcess
 {
@@ -27,6 +28,24 @@ public class Session : RedirectProcess
         : base(process)
     {
     }
+
+    /// <summary>
+    /// Raised for each async record (<c>*</c> exec, <c>+</c> status, <c>=</c> notify), e.g. <c>*stopped</c> or <c>=thread-created</c>.
+    /// </summary>
+    /// <remarks>
+    /// Async records report target and debugger state changes and are generally not associated with a command.
+    /// Handlers run synchronously on the stdout reader thread, in output order; exceptions they throw are logged.
+    /// </remarks>
+    public event EventHandler<RecordEventArgs<AsyncRecord>> AsyncRecordReceived;
+
+    /// <summary>
+    /// Raised for each stream record (<c>~</c> console, <c>@</c> target, <c>&amp;</c> log).
+    /// </summary>
+    /// <remarks>
+    /// Console stream records carry the textual output of CLI commands, which precedes the command's result record.
+    /// Handlers run synchronously on the stdout reader thread, in output order; exceptions they throw are logged.
+    /// </remarks>
+    public event EventHandler<RecordEventArgs<StreamRecord>> StreamRecordReceived;
 
     /// <inheritdoc/>
     public async Task<CommandData<Record>> SendCommandAsync(string command, Action<Record> @delegate, CancellationToken cancellationToken = default)
@@ -123,10 +142,12 @@ public class Session : RedirectProcess
                 return;
             case PromptRecord:
                 break;
-            case AsyncRecord:
-                break;
-            case StreamRecord:
-                break;
+            case AsyncRecord asyncRecord:
+                RaiseRecordEvent(AsyncRecordReceived, asyncRecord);
+                return;
+            case StreamRecord streamRecord:
+                RaiseRecordEvent(StreamRecordReceived, streamRecord);
+                return;
             case ResultRecord:
                 break;
             default:
@@ -135,18 +156,40 @@ public class Session : RedirectProcess
 
         if (record is ResultRecord { Token: int token } resultRecord && sessionCommands.TryRemove(token, out var commandData))
         {
+            var tcs = commandData.CompletionSource;
+
+            if (commandData.CancellationToken is CancellationToken ct && ct.IsCancellationRequested)
+            {
+                tcs.TrySetCanceled(ct);
+                return;
+            }
+
             try
             {
-                commandData.CancellationToken.ThrowIfCancellationRequested();
-
                 commandData.ResultDelegate?.Invoke(resultRecord);
-
-                commandData.CompletionSource?.SetResult(resultRecord);
             }
             catch (Exception e)
             {
-                commandData.CompletionSource?.SetException(e);
+                Log.Warning(e, $"[{nameof(ResultRecord)}] deletegate threw exception.");
+                tcs.TrySetException(e);
+                return;
             }
+
+            tcs.TrySetResult(resultRecord);
+        }
+    }
+
+    private void RaiseRecordEvent<TRecord>(EventHandler<RecordEventArgs<TRecord>> handler, TRecord record)
+        where TRecord : Record
+    {
+        try
+        {
+            handler?.Invoke(this, new RecordEventArgs<TRecord>(record));
+        }
+        catch (Exception e)
+        {
+            // Handlers run on the stdout reader thread; an escaping exception would terminate the process.
+            Log.Warning(e, $"[{nameof(Session)}] {typeof(TRecord).Name} handler threw.");
         }
     }
 }
