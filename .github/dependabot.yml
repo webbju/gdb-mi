@@ -8,17 +8,13 @@ updates:
       interval: "weekly"
     groups:
       # Test-only dependencies; never shipped in the GdbMi package, so updates are low risk and batched.
-      # MSTest.TestAdapter and MSTest.TestFramework share $(MSTestVersion) and must move together.
+      # MSTest.TestAdapter and MSTest.TestFramework must move together.
       test:
         patterns:
           - "MSTest*"
           - "Microsoft.NET.Test.Sdk"
           - "Moq"
           - "coverlet*"
-      # Build-time analyzers (PrivateAssets=all); can introduce new warnings, so kept apart from tests.
-      analyzers:
-        patterns:
-          - "Microsoft.CodeAnalysis*"
     # Runtime dependencies of the published package (e.g. Serilog) are left ungrouped so each gets its own PR.
 
   - package-ecosystem: "github-actions"
