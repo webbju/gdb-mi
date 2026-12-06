@@ -129,7 +129,7 @@ public class RecordsTests
         var children = (record as ResultRecord)["children"];
         Assert.IsInstanceOfType(children, typeof(ListValue));
         Assert.IsInstanceOfType(children[0], typeof(TupleValue));
-        Assert.AreEqual("child", (children as ListValue).Elements[0].Variable);
+        Assert.AreEqual("child", (children as ListValue).Children[0].Variable);
         Assert.AreEqual("[child={name=\"name\",exp=\"exp\",numchild=\"0\",value=\"value\",type=\"type\"}]", children.ToString());
     }
 
@@ -208,7 +208,7 @@ public class RecordsTests
         var asm_insns = (record as ResultRecord)["asm_insns"];
         Assert.IsInstanceOfType(asm_insns, typeof(ListValue));
         Assert.IsInstanceOfType(asm_insns[0], typeof(TupleValue));
-        Assert.AreSequenceEqual(["src_and_asm_line", "src_and_asm_line"], (asm_insns as ListValue).Elements.Select(e => e.Variable));
+        Assert.AreSequenceEqual(["src_and_asm_line", "src_and_asm_line"], (asm_insns as ListValue).Children.Select(e => e.Variable));
         Assert.AreEqual(new ConstValue("31"), asm_insns[0]["line"]);
         Assert.AreEqual(new ConstValue("../../../src/gdb/testsuite/gdb.mi/basics.c"), asm_insns[0]["file"]);
         Assert.AreEqual(new ConstValue("/absolute/path/to/src/gdb/testsuite/gdb.mi/basics.c"), asm_insns[0]["fullname"]);

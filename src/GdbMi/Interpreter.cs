@@ -126,7 +126,7 @@ public static class Interpreter
             }
             else if (element.Value is TupleValue tuple)
             {
-                results.AddRange(tuple.Results); // unnamed tuple, e.g. +download,{section=".text",...}
+                results.AddRange(tuple.Children); // unnamed tuple, e.g. +download,{section=".text",...}
             }
         }
 

@@ -23,6 +23,17 @@ public class ConstValue : Value, IEquatable<ConstValue>
     }
 
     /// <summary>
+    /// Clone constructor.
+    /// </summary>
+    /// <param name="other"><c>ConstValue</c> to clone.</param>
+    protected ConstValue(ConstValue other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+
+        Value = other.Value;
+    }
+
+    /// <summary>
     /// Default constructor.
     /// </summary>
     protected ConstValue()

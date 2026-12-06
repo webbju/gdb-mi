@@ -10,12 +10,12 @@ using System.Linq;
 /// <c>TupleValue</c> is a keyed collection of <c>Result</c> objects.
 /// </summary>
 /// <remarks>
-/// <para>Indexing and enumeration yield the <seealso cref="Value"/> of each result; use <see cref="Results"/> to access variable names.</para>
+/// <para>Indexing and enumeration yield the <seealso cref="Value"/> of each result; use <see cref="Children"/> to access variable names.</para>
 /// <see href="https://sourceware.org/gdb/onlinedocs/gdb/GDB_002fMI-Output-Syntax.html#GDB_002fMI-Output-Syntax"/>
 /// </remarks>
 public class TupleValue : Value, IEquatable<TupleValue>
 {
-    private readonly IReadOnlyList<Result> results;
+    private readonly IReadOnlyList<Result> children;
 
     private readonly IReadOnlyDictionary<string, Result> lookup;
 
@@ -49,7 +49,7 @@ public class TupleValue : Value, IEquatable<TupleValue>
             ordered.Add(result);
         }
 
-        this.results = new ReadOnlyCollection<Result>(ordered);
+        this.children = new ReadOnlyCollection<Result>(ordered);
 
         lookup = new ReadOnlyDictionary<string, Result>(distinct);
     }
@@ -71,7 +71,7 @@ public class TupleValue : Value, IEquatable<TupleValue>
     {
         ArgumentNullException.ThrowIfNull(tuple);
 
-        results = tuple.results;
+        children = tuple.children;
 
         lookup = tuple.lookup;
     }
@@ -79,15 +79,15 @@ public class TupleValue : Value, IEquatable<TupleValue>
     /// <summary>
     /// Gets the results of this tuple, in output order.
     /// </summary>
-    public IReadOnlyList<Result> Results
+    public IReadOnlyList<Result> Children
     {
-        get => results;
+        get => children;
     }
 
     /// <inheritdoc/>
     public override int Count
     {
-        get => results.Count;
+        get => children.Count;
     }
 
     /// <inheritdoc/>
@@ -111,7 +111,7 @@ public class TupleValue : Value, IEquatable<TupleValue>
                 throw new ArgumentOutOfRangeException(nameof(index));
             }
 
-            return results[index].Value;
+            return children[index].Value;
         }
     }
 
@@ -139,7 +139,7 @@ public class TupleValue : Value, IEquatable<TupleValue>
     /// <inheritdoc/>
     public bool Equals(TupleValue other)
     {
-        return ReferenceEquals(this, other) || other is not null && results.SequenceEqual(other.results);
+        return ReferenceEquals(this, other) || other is not null && children.SequenceEqual(other.children);
     }
 
     /// <inheritdoc/>
@@ -147,7 +147,7 @@ public class TupleValue : Value, IEquatable<TupleValue>
     {
         var hash = new HashCode();
 
-        foreach (var result in results)
+        foreach (var result in children)
         {
             hash.Add(result);
         }
@@ -158,12 +158,12 @@ public class TupleValue : Value, IEquatable<TupleValue>
     /// <inheritdoc/>
     public override string ToString()
     {
-        return $"{{{string.Join(",", results)}}}";
+        return $"{{{string.Join(",", children)}}}";
     }
 
     /// <inheritdoc/>
     public override IEnumerator<Value> GetEnumerator()
     {
-        return results.Select(r => r.Value).GetEnumerator();
+        return children.Select(r => r.Value).GetEnumerator();
     }
 }

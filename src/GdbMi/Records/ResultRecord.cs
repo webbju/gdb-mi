@@ -68,7 +68,7 @@ public class ResultRecord : Record
 
         builder.Append(Class);
 
-        foreach (Result result in Results)
+        foreach (Result result in Children)
         {
             builder.Append($",{result}");
         }

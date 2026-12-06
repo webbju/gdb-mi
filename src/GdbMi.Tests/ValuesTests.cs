@@ -53,8 +53,8 @@ public class ValuesTests
         Assert.AreEqual(new ConstValue("1"), tuple["a"]);
         Assert.AreEqual(new ConstValue("2"), tuple[1]);
         Assert.AreSequenceEqual([new ConstValue("1"), new ConstValue("2")], tuple, "enumeration yields values, consistent with the indexer");
-        Assert.AreEqual(new Result("a", new ConstValue("1")), tuple.Results[0]);
-        Assert.AreEqual(new Result("b", new ConstValue("2")), tuple.Results[1]);
+        Assert.AreEqual(new Result("a", new ConstValue("1")), tuple.Children[0]);
+        Assert.AreEqual(new Result("b", new ConstValue("2")), tuple.Children[1]);
     }
 
     [TestMethod]
@@ -73,13 +73,13 @@ public class ValuesTests
     public void TestListValue()
     {
         var values = new ListValue([new ConstValue("1"), new ConstValue("2")]);
-        Assert.DoesNotContain(e => e.IsResult, values.Elements);
+        Assert.DoesNotContain(e => e.IsResult, values.Children);
         Assert.AreEqual("[\"1\",\"2\"]", values.ToString());
 
         var results = new ListValue([new Result("x", new ConstValue("1")), new Result("x", new ConstValue("2"))]);
-        Assert.IsTrue(results.Elements.All(e => e.IsResult));
+        Assert.IsTrue(results.Children.All(e => e.IsResult));
         Assert.AreSequenceEqual([new ConstValue("1"), new ConstValue("2")], results);
-        Assert.AreEqual(new Result("x", new ConstValue("2")), results.Elements[1].ToResult());
+        Assert.AreEqual(new Result("x", new ConstValue("2")), results.Children[1].ToResult());
         Assert.AreEqual("[x=\"1\",x=\"2\"]", results.ToString());
 
         Assert.AreNotEqual<Value>(values, results, "a list of results does not equal a list of its values");

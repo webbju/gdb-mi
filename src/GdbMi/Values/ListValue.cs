@@ -9,13 +9,13 @@ using System.Linq;
 /// <c>ListValue</c> is an indexed collection of <c>ListElement</c> objects: unnamed values, named results, or both.
 /// </summary>
 /// <remarks>
-/// <para>Indexing and enumeration always yield <seealso cref="Value"/> objects. For a list of results (e.g. <c>[frame={...},frame={...}]</c>), <see cref="Elements"/> also provides the variable names.</para>
+/// <para>Indexing and enumeration always yield <seealso cref="Value"/> objects. For a list of results (e.g. <c>[frame={...},frame={...}]</c>), <see cref="Children"/> also provides the variable names.</para>
 /// <see href="https://sourceware.org/gdb/onlinedocs/gdb/GDB_002fMI-Output-Syntax.html#GDB_002fMI-Output-Syntax"/>
 /// </remarks>
 public class ListValue : Value, IEquatable<ListValue>, IReadOnlyList<Value>
 {
     /// <remarks>Despite naming. ReadOnlyCollection implements IReadOnlyList.</remarks>
-    private readonly ReadOnlyCollection<ListElement> elements;
+    private readonly ReadOnlyCollection<ListElement> children;
 
     /// <summary>
     /// Constructs <c>ListValue</c> with specified elements.
@@ -33,7 +33,7 @@ public class ListValue : Value, IEquatable<ListValue>, IReadOnlyList<Value>
             throw new ArgumentNullException(nameof(elements), $"'{nameof(elements)}' contains null entries.");
         }
 
-        this.elements = new ReadOnlyCollection<ListElement>(array);
+        this.children = new ReadOnlyCollection<ListElement>(array);
     }
 
     /// <summary>
@@ -61,21 +61,21 @@ public class ListValue : Value, IEquatable<ListValue>, IReadOnlyList<Value>
     /// </summary>
     protected ListValue()
     {
-        elements = new ReadOnlyCollection<ListElement>(Array.Empty<ListElement>());
+        children = new ReadOnlyCollection<ListElement>(Array.Empty<ListElement>());
     }
 
     /// <summary>
     /// Gets the elements of this list, in output order.
     /// </summary>
-    public IReadOnlyList<ListElement> Elements
+    public IReadOnlyList<ListElement> Children
     {
-        get => elements;
+        get => children;
     }
 
     /// <inheritdoc/>
     public override int Count
     {
-        get => elements.Count;
+        get => children.Count;
     }
 
     /// <inheritdoc/>
@@ -88,7 +88,7 @@ public class ListValue : Value, IEquatable<ListValue>, IReadOnlyList<Value>
                 throw new ArgumentOutOfRangeException(nameof(index));
             }
 
-            return elements[index].Value;
+            return children[index].Value;
         }
     }
 
@@ -101,7 +101,7 @@ public class ListValue : Value, IEquatable<ListValue>, IReadOnlyList<Value>
     /// <inheritdoc/>
     public bool Equals(ListValue other)
     {
-        return ReferenceEquals(this, other) || other is not null && elements.SequenceEqual(other.elements);
+        return ReferenceEquals(this, other) || other is not null && children.SequenceEqual(other.children);
     }
 
     /// <inheritdoc/>
@@ -109,7 +109,7 @@ public class ListValue : Value, IEquatable<ListValue>, IReadOnlyList<Value>
     {
         var hash = new HashCode();
 
-        foreach (var element in elements)
+        foreach (var element in children)
         {
             hash.Add(element);
         }
@@ -120,12 +120,12 @@ public class ListValue : Value, IEquatable<ListValue>, IReadOnlyList<Value>
     /// <inheritdoc/>
     public override string ToString()
     {
-        return $"[{string.Join(",", elements)}]";
+        return $"[{string.Join(",", children)}]";
     }
 
     /// <inheritdoc/>
     public override IEnumerator<Value> GetEnumerator()
     {
-        return elements.Select(e => e.Value).GetEnumerator();
+        return children.Select(e => e.Value).GetEnumerator();
     }
 }
