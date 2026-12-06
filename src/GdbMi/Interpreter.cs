@@ -109,12 +109,12 @@ public static class Interpreter
     /// <summary>
     /// Result and async classes are non-empty identifiers such as <c>done</c> or <c>thread-group-added</c>.
     /// </summary>
-    static private bool IsValidClass(string @class)
+    private static bool IsValidClass(string @class)
     {
         return @class.Length > 0 && @class.All(c => char.IsAsciiLetterOrDigit(c) || c == '-' || c == '_');
     }
 
-    static private List<Result> SelectRecordResults(List<ListElement> elements)
+    private static List<Result> SelectRecordResults(List<ListElement> elements)
     {
         var results = new List<Result>(elements.Count);
 
@@ -137,7 +137,7 @@ public static class Interpreter
     /// A tuple of results; every element must be named.
     /// </summary>
     /// <exception cref="ArgumentException">An element of the tuple is unnamed.</exception>
-    static private TupleValue CreateTuple(List<ListElement> elements)
+    private static TupleValue CreateTuple(List<ListElement> elements)
     {
         if (!elements.TrueForAll(e => e.IsResult))
         {
@@ -147,7 +147,7 @@ public static class Interpreter
         return new TupleValue(elements.ConvertAll(e => e.ToResult()));
     }
 
-    static private List<ListElement> ParseBuffer(string buffer)
+    private static List<ListElement> ParseBuffer(string buffer)
     {
         var results = new List<ListElement>();
 

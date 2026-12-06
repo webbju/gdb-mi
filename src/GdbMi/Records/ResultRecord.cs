@@ -70,7 +70,7 @@ public class ResultRecord : Record
 
         foreach (Result result in Children)
         {
-            builder.Append($",{result}");
+            builder.Append(',').Append(result);
         }
 
         return builder.ToString();

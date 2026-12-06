@@ -53,7 +53,7 @@ public class SessionTests
         using var waitHandle = new AutoResetEvent(false);
         using var session = new Session(new Mock<Process>().Object);
 
-        Action<Records.Record> @delegate = record =>
+        void Delegate(Record record)
         {
             waitHandle.Set();
 
@@ -70,9 +70,9 @@ public class SessionTests
             Assert.AreEqual(new ConstValue("/home/myprog.c"), breakpoint["fullname"]);
             Assert.AreEqual(new ConstValue("68"), breakpoint["line"]);
             Assert.AreEqual(new ConstValue("0"), breakpoint["times"]);
-        };
+        }
 
-        var command = await session.SendCommandAsync("111-break-insert main", @delegate, TestContext.CancellationToken);
+        var command = await session.SendCommandAsync("111-break-insert main", Delegate, TestContext.CancellationToken);
         Assert.AreEqual(111, command.Token);
         Assert.AreEqual("-break-insert main", command.Command);
 

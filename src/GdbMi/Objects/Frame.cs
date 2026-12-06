@@ -138,7 +138,7 @@ public class Frame : TupleValue
         }
     }
 
-    static private TupleValue ValidateTuple(Value value)
+    private static TupleValue ValidateTuple(Value value)
     {
         if (value is TupleValue tuple)
         {

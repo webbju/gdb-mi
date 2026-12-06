@@ -16,6 +16,12 @@ public class Session : RedirectProcess
 
     private int commandToken;
 
+    /// <summary>
+    /// Constructs a <c>Session</c> which will launch GDB using the specified <see cref="ProcessStartInfo"/>.
+    /// </summary>
+    /// <param name="startInfo">Start information for the GDB process. Arguments should select the MI interpreter (e.g. <c>--interpreter=mi</c>), and standard input and output must be redirected; see <see cref="RedirectProcess.CreateDefaultStartInfo"/>.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="startInfo"/> is null.</exception>
+    /// <remarks>The process is not started until <see cref="RedirectProcess.Start"/> is called.</remarks>
     public Session(ProcessStartInfo startInfo)
         : base(startInfo)
     {
@@ -47,7 +53,6 @@ public class Session : RedirectProcess
     /// </remarks>
     public event EventHandler<RecordEventArgs<StreamRecord>> StreamRecordReceived;
 
-    /// <inheritdoc/>
     public async Task<CommandData<Record>> SendCommandAsync(string command, Action<Record> @delegate, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(command))
@@ -107,7 +112,7 @@ public class Session : RedirectProcess
 
         try
         {
-            await SendCommandAsync(FormattableString.Invariant($"{commandData.Token}{commandData.Command}"), cts.Token).ConfigureAwait(false);
+            await WriteLineAsync(FormattableString.Invariant($"{commandData.Token}{commandData.Command}"), cts.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException e)
         {
@@ -122,7 +127,7 @@ public class Session : RedirectProcess
         return commandData;
     }
 
-    static private CommandData<Record> CreateCommandData(int token, string command, TaskCompletionSource<Record> tcs, Action<Record> @delegate, CancellationToken cancellationToken) => new CommandData<Record>
+    private static CommandData<Record> CreateCommandData(int token, string command, TaskCompletionSource<Record> tcs, Action<Record> @delegate, CancellationToken cancellationToken) => new()
     {
         Token = token,
         Command = command,

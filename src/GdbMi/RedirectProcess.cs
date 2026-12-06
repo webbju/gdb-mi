@@ -98,6 +98,14 @@ public abstract class RedirectProcess : IDisposable
         return startInfo;
     }
 
+    /// <summary>
+    /// Starts the underlying process (see <see cref="System.Diagnostics.Process.Start()"/>) and begins asynchronously reading its redirected output.
+    /// </summary>
+    /// <remarks>
+    /// Standard input, output, and error must be redirected (see <see cref="CreateDefaultStartInfo"/>). Once started, commands are written to the process's standard input.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">The process could not be started, or its standard streams are not redirected.</exception>
+    /// <seealso cref="System.Diagnostics.Process.Start()"/>
     public void Start()
     {
         if (Process.StartInfo.RedirectStandardOutput)
@@ -133,7 +141,18 @@ public abstract class RedirectProcess : IDisposable
         StandardInputWriter = Process.StandardInput;
     }
 
-    public async Task SendCommandAsync(string command, CancellationToken cancellationToken)
+    /// <summary>
+    /// Writes <paramref name="command"/>, followed by a line terminator, to the standard input of the process.
+    /// </summary>
+    /// <param name="command">Line to write, without a line terminator.</param>
+    /// <param name="cancellationToken">Token to cancel the write.</param>
+    /// <returns>A task which completes once the line has been written; it does not wait for any response.</returns>
+    /// <remarks>Lines written before <see cref="Start"/> is called are discarded.</remarks>
+    /// <exception cref="ArgumentException"><paramref name="command"/> is empty or whitespace.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="command"/> is null.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
+    /// <seealso cref="System.IO.TextWriter.WriteLineAsync(ReadOnlyMemory{char}, CancellationToken)"/>
+    public async Task WriteLineAsync(string command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(command);
 
