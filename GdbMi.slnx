@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+  </Folder>
+  <Project Path="src/GdbMi.Tests/GdbMi.Tests.csproj">
+    <BuildDependency Project="src/GdbMi/GdbMi.csproj" />
+  </Project>
+  <Project Path="src/GdbMi/GdbMi.csproj" />
+</Solution>

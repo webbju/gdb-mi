@@ -68,6 +68,9 @@ dotnet_diagnostic.IDE0018.severity = warning
 # https://learn.microsoft.com/dotnet/csharp/language-reference/compiler-messages/xml-documentation-comments
 dotnet_diagnostic.CS1591.severity = suggestion
 
+# https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1031
+dotnet_diagnostic.CA1031.severity = suggestion
+
 [*.{cs,vb}]
 
 # https://spec.editorconfig.org/#supported-pairs

@@ -73,7 +73,7 @@ public static class Interpreter
             return null; // missing prefix
         }
 
-        int classEndPos = line.IndexOf(',', ++bufferCurrentPos);
+        int classEndPos = line.IndexOf(',', ++bufferCurrentPos, StringComparison.Ordinal);
 
         if (classEndPos < 0)
         {
@@ -216,11 +216,11 @@ public static class Interpreter
 
                 Value value;
 
-                if (enclosedSegment.StartsWith('[') && enclosedSegment.EndsWith(']'))
+                if (enclosedSegment.StartsWith('[', StringComparison.Ordinal) && enclosedSegment.EndsWith(']', StringComparison.Ordinal))
                 {
                     value = new ListValue(ParseBuffer(enclosedSegment[1..^1])); // remove exactly one [] container
                 }
-                else if (enclosedSegment.StartsWith('{') && enclosedSegment.EndsWith('}'))
+                else if (enclosedSegment.StartsWith('{', StringComparison.Ordinal) && enclosedSegment.EndsWith('}', StringComparison.Ordinal))
                 {
                     value = CreateTuple(ParseBuffer(enclosedSegment[1..^1])); // remove exactly one {} container
                 }
