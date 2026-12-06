@@ -72,11 +72,7 @@ dotnet_diagnostic.CS1591.severity = suggestion
 
 # https://spec.editorconfig.org/#supported-pairs
 tab_width = 4
-
-# https://spec.editorconfig.org/#supported-pairs
 indent_size = 4
-
-# https://spec.editorconfig.org/#supported-pairs
 end_of_line = crlf
 
 # https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0040
