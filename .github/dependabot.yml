@@ -1,6 +1,3 @@
-# To get started with Dependabot version updates, you'll need to specify which
-# package ecosystems to update and where the package manifests are located.
-# Please see the documentation for all configuration options:
 # https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
 
 version: 2
@@ -9,3 +6,26 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    groups:
+      # Test-only dependencies; never shipped in the GdbMi package, so updates are low risk and batched.
+      # MSTest.TestAdapter and MSTest.TestFramework share $(MSTestVersion) and must move together.
+      test:
+        patterns:
+          - "MSTest*"
+          - "Microsoft.NET.Test.Sdk"
+          - "Moq"
+          - "coverlet*"
+      # Build-time analyzers (PrivateAssets=all); can introduce new warnings, so kept apart from tests.
+      analyzers:
+        patterns:
+          - "Microsoft.CodeAnalysis*"
+    # Runtime dependencies of the published package (e.g. Serilog) are left ungrouped so each gets its own PR.
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      actions:
+        patterns:
+          - "*"
