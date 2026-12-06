@@ -42,6 +42,17 @@ public abstract class RedirectProcess : IDisposable
     /// </summary>
     public Process Process { get; init; }
 
+    /// <summary>
+    /// Gets or sets the writer used to send input to the process. Replaced with the redirected standard input on <see cref="Start"/>.
+    /// </summary>
+    /// <remarks>Settable to allow unit tests to observe what is written to the process.</remarks>
+    internal TextWriter StandardInputWriter
+    {
+        get => standardInputWriter;
+        set => standardInputWriter = TextWriter.Synchronized(value ?? throw new ArgumentNullException(nameof(value)));
+    }
+
+    /// <inheritdoc/>
     public void Dispose()
     {
         Dispose(true);
@@ -87,6 +98,14 @@ public abstract class RedirectProcess : IDisposable
         return startInfo;
     }
 
+    /// <summary>
+    /// Starts the underlying process (see <see cref="System.Diagnostics.Process.Start()"/>) and begins asynchronously reading its redirected output.
+    /// </summary>
+    /// <remarks>
+    /// Standard input, output, and error must be redirected (see <see cref="CreateDefaultStartInfo"/>). Once started, commands are written to the process's standard input.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">The process could not be started, or its standard streams are not redirected.</exception>
+    /// <seealso cref="System.Diagnostics.Process.Start()"/>
     public void Start()
     {
         if (Process.StartInfo.RedirectStandardOutput)
@@ -119,10 +138,21 @@ public abstract class RedirectProcess : IDisposable
 
         Process.BeginErrorReadLine();
 
-        standardInputWriter = TextWriter.Synchronized(Process.StandardInput);
+        StandardInputWriter = Process.StandardInput;
     }
 
-    public async Task SendCommandAsync(string command, CancellationToken cancellationToken)
+    /// <summary>
+    /// Writes <paramref name="command"/>, followed by a line terminator, to the standard input of the process.
+    /// </summary>
+    /// <param name="command">Line to write, without a line terminator.</param>
+    /// <param name="cancellationToken">Token to cancel the write.</param>
+    /// <returns>A task which completes once the line has been written; it does not wait for any response.</returns>
+    /// <remarks>Lines written before <see cref="Start"/> is called are discarded.</remarks>
+    /// <exception cref="ArgumentException"><paramref name="command"/> is empty or whitespace.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="command"/> is null.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
+    /// <seealso cref="System.IO.TextWriter.WriteLineAsync(ReadOnlyMemory{char}, CancellationToken)"/>
+    public async Task WriteLineAsync(string command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNullOrWhiteSpace(command);
 
@@ -139,10 +169,21 @@ public abstract class RedirectProcess : IDisposable
 
         Log.Debug($"[{nameof(RedirectProcess)}] ProcessStdout: {args.Data}");
 
+        if (args.Data is null)
+        {
+            HandleStdoutClosed();
+            return;
+        }
+
         HandleStdout(args.Data);
     }
 
     internal virtual void HandleStdout(string stdout)
+    {
+        // Default implementation does nothing
+    }
+
+    internal virtual void HandleStdoutClosed()
     {
         // Default implementation does nothing
     }
@@ -154,9 +195,22 @@ public abstract class RedirectProcess : IDisposable
         lastOutputTimestamp = Environment.TickCount;
 
         Log.Debug($"[{nameof(RedirectProcess)}] ProcessStderr: {args.Data}");
+
+        if (args.Data is null)
+        {
+            HandleStderrClosed();
+            return;
+        }
+
+        HandleStderr(args.Data);
     }
 
     internal virtual void HandleStderr(string stderr)
+    {
+        // Default implementation does nothing
+    }
+
+    internal virtual void HandleStderrClosed()
     {
         // Default implementation does nothing
     }
@@ -168,6 +222,8 @@ public abstract class RedirectProcess : IDisposable
         if (sender is Process p)
         {
             Log.Debug($"[{nameof(RedirectProcess)}] {p.StartInfo.FileName} exited ({p.ExitCode}) in {Environment.TickCount - startTimestamp} ms");
+
+            HandleExit(p.ExitCode);
         }
     }
 

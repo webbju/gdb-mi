@@ -1,6 +1,7 @@
 namespace GdbMi.Values;
 
 using System;
+using System.Collections.Generic;
 
 /// <summary>
 /// <c>ConstValue</c> is represents a single (constant) <c>c-string</c> value.
@@ -22,6 +23,17 @@ public class ConstValue : Value, IEquatable<ConstValue>
     }
 
     /// <summary>
+    /// Clone constructor.
+    /// </summary>
+    /// <param name="other"><c>ConstValue</c> to clone.</param>
+    protected ConstValue(ConstValue other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+
+        Value = other.Value;
+    }
+
+    /// <summary>
     /// Default constructor.
     /// </summary>
     protected ConstValue()
@@ -31,6 +43,7 @@ public class ConstValue : Value, IEquatable<ConstValue>
     /// <summary>
     /// Gets the <c>c-string</c> value represented by this object.
     /// </summary>
+    /// <remarks>The value is unescaped: e.g. the c-string <c>"a\"b\n"</c> is represented as <c>a"b</c> followed by a newline.</remarks>
     public string Value { get; }
 
     /// <inheritdoc/>
@@ -48,7 +61,7 @@ public class ConstValue : Value, IEquatable<ConstValue>
     /// <inheritdoc/>
     public bool Equals(ConstValue other)
     {
-        return Equals(Value, other?.Value);
+        return ReferenceEquals(this, other) || other is not null && Equals(Value, other.Value);
     }
 
     /// <inheritdoc/>
@@ -60,6 +73,12 @@ public class ConstValue : Value, IEquatable<ConstValue>
     /// <inheritdoc/>
     public override string ToString()
     {
-        return $"\"{Value}\"";
+        return $"\"{CString.Escape(Value)}\"";
+    }
+
+    /// <inheritdoc/>
+    public override IEnumerator<Value> GetEnumerator()
+    {
+        yield return this;
     }
 }

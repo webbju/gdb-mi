@@ -2,6 +2,8 @@ namespace GdbMi.Records;
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Text;
 using GdbMi.Values;
 
 /// <summary>
@@ -18,14 +20,14 @@ public class ResultRecord : Record
     public const char ResultPrefix = '^';
 
     /// <summary>
-    /// Constructs <c>ResultRecord</c> with specified values.
+    /// Constructs <c>ResultRecord</c> with specified results.
     /// </summary>
     /// <param name="token">Record token.</param>
     /// <param name="class">Record class.</param>
-    /// <param name="values">Values used to initialise underlying <seealso cref="TupleValue"/> collection.</param>
+    /// <param name="results">Results used to initialise underlying <seealso cref="TupleValue"/> collection.</param>
     /// <exception cref="ArgumentException"><paramref name="class"/> must not be null or empty.</exception>
-    public ResultRecord(int token, string @class, IList<Value> values)
-        : base(values)
+    public ResultRecord(int? token, string @class, IEnumerable<Result> results)
+        : base(results)
     {
         if (string.IsNullOrWhiteSpace(@class))
         {
@@ -48,12 +50,29 @@ public class ResultRecord : Record
     /// <summary>
     /// Gets the result record token.
     /// </summary>
-    /// <remarks>The token is any sequence of digits specified by the user when issuing the command.</remarks>
-    public int Token { get; init; }
+    /// <remarks>The token is any sequence of digits specified by the user when issuing the command, or <c>null</c> when the record carries no token (or one too large for <see cref="int"/>).</remarks>
+    public int? Token { get; init; }
 
     /// <summary>
     /// Gets the result record class.
     /// </summary>
     /// <remarks>The class is one of: <c>"done" | "running" | "connected" | "error" | "exit"</c>.</remarks>
     public string Class { get; init; }
+
+    /// <inheritdoc/>
+    public override string ToString()
+    {
+        var builder = new StringBuilder();
+
+        builder.Append(ResultPrefix);
+
+        builder.Append(Class);
+
+        foreach (Result result in Children)
+        {
+            builder.Append(',').Append(result);
+        }
+
+        return builder.ToString();
+    }
 }

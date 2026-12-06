@@ -38,10 +38,7 @@ public class StreamRecord : Record
     internal StreamRecord(StreamType type, string content)
         : base()
     {
-        if (string.IsNullOrEmpty(content))
-        {
-            throw new ArgumentException($"'{nameof(content)}' cannot be null or empty.", nameof(content));
-        }
+        ArgumentNullException.ThrowIfNull(content);
 
         Type = type;
 
@@ -67,12 +64,12 @@ public class StreamRecord : Record
         Console,
 
         /// <summary>
-        /// <c>Target</c> stream contains any textual output from the running target. This is only present when GDB’s event loop is truly asynchronous, which is currently only the case for remote targets.
+        /// <c>Target</c> stream contains any textual output from the running target. This is only present when GDB's event loop is truly asynchronous, which is currently only the case for remote targets.
         /// </summary>
         Target,
 
         /// <summary>
-        /// <c>Log</c> stream contains debugging messages being produced by GDB’s internals.
+        /// <c>Log</c> stream contains debugging messages being produced by GDB's internals.
         /// </summary>
         Log,
     }

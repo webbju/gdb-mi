@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using GdbMi.Records;
 using GdbMi.Values;
@@ -36,94 +37,119 @@ public static class Interpreter
 
             case var _ when line[0] == StreamRecord.ConsolePrefix:
                 // Console stream record.
-                return new StreamRecord(StreamRecord.StreamType.Console, line[1..].Trim(['\"']));
+                return new StreamRecord(StreamRecord.StreamType.Console, CString.UnquoteAndUnescape(line[1..]));
 
             case var _ when line[0] == StreamRecord.TargetPrefix:
                 // Target stream record.
-                return new StreamRecord(StreamRecord.StreamType.Target, line[1..].Trim(['\"']));
+                return new StreamRecord(StreamRecord.StreamType.Target, CString.UnquoteAndUnescape(line[1..]));
 
             case var _ when line[0] == StreamRecord.LogPrefix:
                 // Log stream record.
-                return new StreamRecord(StreamRecord.StreamType.Log, line[1..].Trim(['\"']));
+                return new StreamRecord(StreamRecord.StreamType.Log, CString.UnquoteAndUnescape(line[1..]));
         }
-
-        string recordData = line;
 
         int bufferStartPos = 0;
 
         int bufferCurrentPos = bufferStartPos;
 
-        char type = '?';
+        int tokenEndPos = bufferStartPos;
 
-        int token = default;
-
-        while (bufferCurrentPos < line.Length)
+        while (bufferCurrentPos < line.Length && char.IsAsciiDigit(line[bufferCurrentPos]))
         {
-            if (((bufferCurrentPos + 1) >= line.Length) || (line[bufferCurrentPos + 1] == ','))
-            {
-                string @class = recordData[bufferStartPos..(bufferCurrentPos + 1)];
-
-                string data = string.Empty;
-
-                if (((bufferCurrentPos + 1) < line.Length) && (line[bufferCurrentPos + 1] == ','))
-                {
-                    data = recordData[(bufferCurrentPos + 2)..];
-                }
-
-                var results = ParseBuffer(data);
-
-                results = FilterDuplicateKeys(results);
-
-                return type switch
-                {
-                    ResultRecord.ResultPrefix => new ResultRecord(token, @class, results),
-                    AsyncRecord.ExecPrefix => new AsyncRecord(AsyncRecord.AsyncType.Exec, token, @class, results),
-                    AsyncRecord.StatusPrefix => new AsyncRecord(AsyncRecord.AsyncType.Status, token, @class, results),
-                    AsyncRecord.NotifyPrefix => new AsyncRecord(AsyncRecord.AsyncType.Notify, token, @class, results),
-                    _ => throw new NotImplementedException($"unhandled record type: {type}"),
-                };
-            }
-            else if ((recordData[bufferCurrentPos] == ResultRecord.ResultPrefix)
-                || (recordData[bufferCurrentPos] == AsyncRecord.ExecPrefix)
-                || (recordData[bufferCurrentPos] == AsyncRecord.StatusPrefix)
-                || (recordData[bufferCurrentPos] == AsyncRecord.NotifyPrefix))
-            {
-                type = recordData[bufferCurrentPos];
-
-                string stringToken = recordData.Substring(bufferStartPos, bufferCurrentPos);
-
-                if (!int.TryParse(stringToken, out token))
-                {
-                    token = default;
-                }
-
-                bufferStartPos = ++bufferCurrentPos;
-            }
+            tokenEndPos = bufferCurrentPos;
 
             ++bufferCurrentPos;
         }
 
-        return null;
+        if (bufferCurrentPos >= line.Length)
+        {
+            return null; // only digits
+        }
+
+        char type = line[bufferCurrentPos];
+
+        if (type is not (ResultRecord.ResultPrefix or AsyncRecord.ExecPrefix or AsyncRecord.StatusPrefix or AsyncRecord.NotifyPrefix))
+        {
+            return null; // missing prefix
+        }
+
+        int classEndPos = line.IndexOf(',', ++bufferCurrentPos);
+
+        if (classEndPos < 0)
+        {
+            classEndPos = line.Length;
+        }
+
+        string @class = line[bufferCurrentPos..classEndPos];
+
+        if (!IsValidClass(@class))
+        {
+            return null; // not GDB/MI output
+        }
+
+        // A token is "any sequence of digits". Tokens too large for int cannot belong to a Session command, so are treated as absent.
+        int? token = int.TryParse(line.AsSpan(0, tokenEndPos + 1), NumberStyles.None, CultureInfo.InvariantCulture, out int parsedToken) ? parsedToken : null;
+
+        bufferCurrentPos = classEndPos + 1;
+
+        string data = bufferCurrentPos < line.Length ? line[bufferCurrentPos..] : string.Empty;
+
+        var results = SelectRecordResults(ParseBuffer(data));
+
+        return type switch
+        {
+            ResultRecord.ResultPrefix => new ResultRecord(token, @class, results),
+            AsyncRecord.ExecPrefix => new AsyncRecord(AsyncRecord.AsyncType.Exec, token, @class, results),
+            AsyncRecord.StatusPrefix => new AsyncRecord(AsyncRecord.AsyncType.Status, token, @class, results),
+            AsyncRecord.NotifyPrefix => new AsyncRecord(AsyncRecord.AsyncType.Notify, token, @class, results),
+            var t => throw new NotImplementedException($"unhandled prefix: {t}"),
+        };
     }
 
-    static private IList<Value> FilterDuplicateKeys(IList<Value> list)
+    /// <summary>
+    /// Result and async classes are non-empty identifiers such as <c>done</c> or <c>thread-group-added</c>.
+    /// </summary>
+    private static bool IsValidClass(string @class)
     {
-        var distinctResults = new Dictionary<string, ResultValue>();
+        return @class.Length > 0 && @class.All(c => char.IsAsciiLetterOrDigit(c) || c == '-' || c == '_');
+    }
 
-        foreach (Value value in list)
+    private static List<Result> SelectRecordResults(List<ListElement> elements)
+    {
+        var results = new List<Result>(elements.Count);
+
+        foreach (ListElement element in elements)
         {
-            if (value is ResultValue result)
+            if (element.IsResult)
             {
-                distinctResults[result.Variable] = result;
+                results.Add(element.ToResult());
+            }
+            else if (element.Value is TupleValue tuple)
+            {
+                results.AddRange(tuple.Children); // unnamed tuple, e.g. +download,{section=".text",...}
             }
         }
 
-        return distinctResults.Count > 0 ? distinctResults.Values.ToList<Value>() : list;
+        return results;
     }
 
-    static private IList<Value> ParseBuffer(string buffer)
+    /// <summary>
+    /// A tuple of results; every element must be named.
+    /// </summary>
+    /// <exception cref="ArgumentException">An element of the tuple is unnamed.</exception>
+    private static TupleValue CreateTuple(List<ListElement> elements)
     {
-        var results = new List<Value>();
+        if (!elements.TrueForAll(e => e.IsResult))
+        {
+            throw new ArgumentException("tuple contains unnamed values.", nameof(elements));
+        }
+
+        return new TupleValue(elements.ConvertAll(e => e.ToResult()));
+    }
+
+    private static List<ListElement> ParseBuffer(string buffer)
+    {
+        var results = new List<ListElement>();
 
         int bufferStartPos = 0;
 
@@ -135,6 +161,8 @@ public static class Interpreter
 
         bool insideQuotationEnclosure = false;
 
+        bool escapeSequence = false;
+
         string enclosureVariable = string.Empty;
 
         while (bufferCurrentPos < buffer.Length)
@@ -144,28 +172,41 @@ public static class Interpreter
                 enclosureVariable = buffer[bufferStartPos..bufferCurrentPos];
 
                 bufferStartPos = ++bufferCurrentPos;
+
+                if (bufferCurrentPos >= buffer.Length)
+                {
+                    break; // malformed: variable without a value
+                }
             }
 
-            if ((buffer[bufferCurrentPos] == '[') || (buffer[bufferCurrentPos] == '{'))
+            if (insideQuotationEnclosure)
+            {
+                // Structural characters are only meaningful outside c-strings.
+                // Track escapes so that \" does not close the string but \\" does.
+                if (escapeSequence)
+                {
+                    escapeSequence = false;
+                }
+                else if (buffer[bufferCurrentPos] == '\\')
+                {
+                    escapeSequence = true;
+                }
+                else if (buffer[bufferCurrentPos] == '\"')
+                {
+                    --enclosureCount;
+
+                    insideQuotationEnclosure = false;
+                }
+            }
+            else if ((buffer[bufferCurrentPos] == '[') || (buffer[bufferCurrentPos] == '{') || (buffer[bufferCurrentPos] == '\"'))
             {
                 ++enclosureCount;
+
+                insideQuotationEnclosure = buffer[bufferCurrentPos] == '\"';
             }
             else if ((buffer[bufferCurrentPos] == ']') || (buffer[bufferCurrentPos] == '}'))
             {
                 --enclosureCount;
-            }
-            else if ((buffer[bufferCurrentPos] == '\"') && (buffer[Math.Max(0, bufferCurrentPos - 1)] != '\\')) // non-escaped quotation
-            {
-                if (insideQuotationEnclosure)
-                {
-                    --enclosureCount;
-                }
-                else
-                {
-                    ++enclosureCount;
-                }
-
-                insideQuotationEnclosure = !insideQuotationEnclosure;
             }
 
             // Handle a nested enclosure, const-variable, or the end of a string.
@@ -173,52 +214,30 @@ public static class Interpreter
             {
                 string enclosedSegment = buffer[bufferStartPos..(bufferCurrentPos + 1)];
 
-                if (enclosedSegment.StartsWith('['))
+                Value value;
+
+                if (enclosedSegment.StartsWith('[') && enclosedSegment.EndsWith(']'))
                 {
-                    string listValue = enclosedSegment.Trim(['[', ']']); // remove [] container
-
-                    var nestedResults = ParseBuffer(listValue);
-
-                    results.Add(new ResultValue(enclosureVariable, new ListValue(nestedResults)));
+                    value = new ListValue(ParseBuffer(enclosedSegment[1..^1])); // remove exactly one [] container
                 }
-                else if (enclosedSegment.StartsWith('{'))
+                else if (enclosedSegment.StartsWith('{') && enclosedSegment.EndsWith('}'))
                 {
-                    string tupleValueStr = enclosedSegment.Trim(['{', '}']); // remove {} container
-
-                    var nestedResults = ParseBuffer(tupleValueStr);
-
-                    var tupleValue = new TupleValue(nestedResults);
-
-                    if (string.IsNullOrEmpty(enclosureVariable))
-                    {
-                        results.Add(tupleValue);
-                    }
-                    else
-                    {
-                        results.Add(new ResultValue(enclosureVariable, tupleValue));
-                    }
+                    value = CreateTuple(ParseBuffer(enclosedSegment[1..^1])); // remove exactly one {} container
                 }
                 else
                 {
-                    string constValueStr = enclosedSegment.Trim(['"']); // remove quotation-marks container
-
-                    var constValue = new ConstValue(constValueStr);
-
-                    if (string.IsNullOrEmpty(enclosureVariable))
-                    {
-                        results.Add(constValue);
-                    }
-                    else
-                    {
-                        results.Add(new ResultValue(enclosureVariable, constValue));
-                    }
+                    value = new ConstValue(CString.UnquoteAndUnescape(enclosedSegment));
                 }
+
+                results.Add(new ListElement(enclosureVariable, value));
 
                 ++enclosuresProcessed;
 
                 enclosureVariable = string.Empty;
 
                 insideQuotationEnclosure = false;
+
+                escapeSequence = false;
 
                 ++bufferCurrentPos;
 

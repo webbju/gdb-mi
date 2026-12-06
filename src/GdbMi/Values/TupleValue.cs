@@ -5,48 +5,61 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
-using System.Text;
 
 /// <summary>
-/// <c>TupleValue</c> is a keyed collection of <c>ResultValue</c> objects.
+/// <c>TupleValue</c> is a keyed collection of <c>Result</c> objects.
 /// </summary>
 /// <remarks>
+/// <para>Indexing and enumeration yield the <seealso cref="Value"/> of each result; use <see cref="Children"/> to access variable names.</para>
 /// <see href="https://sourceware.org/gdb/onlinedocs/gdb/GDB_002fMI-Output-Syntax.html#GDB_002fMI-Output-Syntax"/>
 /// </remarks>
 public class TupleValue : Value, IEquatable<TupleValue>
 {
-    private readonly ReadOnlyDictionary<string, ResultValue> values;
+    private readonly IReadOnlyList<Result> children;
 
-    private readonly IReadOnlyList<string> order;
+    private readonly IReadOnlyDictionary<string, Result> lookup;
 
     /// <summary>
-    /// Constructs <c>TupleValue</c> with specified values.
+    /// Constructs <c>TupleValue</c> with specified results.
     /// </summary>
-    /// <param name="values">Values used to initialise underlying collection.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="values"/> does not reference a valid object.</exception>
-    /// <exception cref="ArgumentException"><paramref name="values"/> contains entries which are not of type <seealso cref="ResultValue"/>.</exception>
-    public TupleValue(IList<Value> values)
+    /// <param name="results">Results used to initialise underlying collection.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="results"/> or one of its entries is null.</exception>
+    /// <remarks>
+    /// GDB can emit duplicate keys (see <c>*stopped</c> records with repeated <c>reason</c> fields). The right-most (latest) occurrence of a key wins, and the key takes the position of that occurrence.
+    /// </remarks>
+    public TupleValue(IEnumerable<Result> results)
     {
-        ArgumentNullException.ThrowIfNull(values);
+        ArgumentNullException.ThrowIfNull(results);
 
-        if (!values.All(x => x is ResultValue))
+        var distinct = new Dictionary<string, Result>(StringComparer.Ordinal);
+
+        var ordered = new List<Result>();
+
+        foreach (Result result in results)
         {
-            throw new ArgumentException($"'{nameof(values)}' contains non {typeof(ResultValue)} entries.");
+            ArgumentNullException.ThrowIfNull(result, nameof(results));
+
+            if (distinct.Remove(result.Variable, out Result previous))
+            {
+                ordered.Remove(previous);
+            }
+
+            distinct[result.Variable] = result;
+
+            ordered.Add(result);
         }
 
-        this.order = values.Select(x => (x as ResultValue).Variable).ToList();
+        this.children = new ReadOnlyCollection<Result>(ordered);
 
-        this.values = new ReadOnlyDictionary<string, ResultValue>(values.ToDictionary(x => (x as ResultValue).Variable, x => x as ResultValue));
+        lookup = new ReadOnlyDictionary<string, Result>(distinct);
     }
 
     /// <summary>
     /// Default constructor.
     /// </summary>
     protected TupleValue()
+        : this(Array.Empty<Result>())
     {
-        values = new ReadOnlyDictionary<string, ResultValue>(new Dictionary<string, ResultValue>());
-
-        order = [];
     }
 
     /// <summary>
@@ -58,15 +71,23 @@ public class TupleValue : Value, IEquatable<TupleValue>
     {
         ArgumentNullException.ThrowIfNull(tuple);
 
-        order = tuple.order;
+        children = tuple.children;
 
-        values = tuple.values;
+        lookup = tuple.lookup;
+    }
+
+    /// <summary>
+    /// Gets the results of this tuple, in output order.
+    /// </summary>
+    public IReadOnlyList<Result> Children
+    {
+        get => children;
     }
 
     /// <inheritdoc/>
     public override int Count
     {
-        get => order.Count;
+        get => children.Count;
     }
 
     /// <inheritdoc/>
@@ -76,7 +97,7 @@ public class TupleValue : Value, IEquatable<TupleValue>
         {
             ArgumentNullException.ThrowIfNull(key);
 
-            return values[key].Value;
+            return lookup[key].Value;
         }
     }
 
@@ -90,7 +111,7 @@ public class TupleValue : Value, IEquatable<TupleValue>
                 throw new ArgumentOutOfRangeException(nameof(index));
             }
 
-            return values[order[index]].Value;
+            return children[index].Value;
         }
     }
 
@@ -99,7 +120,7 @@ public class TupleValue : Value, IEquatable<TupleValue>
     {
         ArgumentNullException.ThrowIfNull(key);
 
-        if (values.TryGetValue(key, out ResultValue result))
+        if (lookup.TryGetValue(key, out Result result))
         {
             value = result.Value;
             return true;
@@ -118,39 +139,31 @@ public class TupleValue : Value, IEquatable<TupleValue>
     /// <inheritdoc/>
     public bool Equals(TupleValue other)
     {
-        if (ReferenceEquals(this, other))
-        {
-            return true;
-        }
-
-        return other != null && Enumerable.SequenceEqual(order, other.order);
+        return ReferenceEquals(this, other) || other is not null && children.SequenceEqual(other.children);
     }
 
     /// <inheritdoc/>
     public override int GetHashCode()
     {
-        return HashCode.Combine(values, order);
+        var hash = new HashCode();
+
+        foreach (var result in children)
+        {
+            hash.Add(result);
+        }
+
+        return hash.ToHashCode();
     }
 
     /// <inheritdoc/>
     public override string ToString()
     {
-        var builder = new StringBuilder();
+        return $"{{{string.Join(",", children)}}}";
+    }
 
-        builder.Append('{');
-
-        foreach (int i in Enumerable.Range(0, order.Count))
-        {
-            if (i > 0)
-            {
-                builder.Append(',');
-            }
-
-            builder.Append($"{order[i]}={this[order[i]]}");
-        }
-
-        builder.Append('}');
-
-        return builder.ToString();
+    /// <inheritdoc/>
+    public override IEnumerator<Value> GetEnumerator()
+    {
+        return children.Select(r => r.Value).GetEnumerator();
     }
 }
