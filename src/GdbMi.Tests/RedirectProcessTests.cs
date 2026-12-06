@@ -1,5 +1,6 @@
 namespace GdbMi.Tests;
 
+using System;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
@@ -14,8 +15,12 @@ public class RedirectProcessTests
     [Timeout(60000, CooperativeCancellation = true)]
     public async Task PipesAndExitAreDelivered()
     {
-        // 'dotnet' is available wherever the tests run; an unknown command writes to stderr and exits non-zero.
-        using var process = new RecordingProcess(RedirectProcess.CreateDefaultStartInfo("cmd", "/c \"echo stdout && echo stderr>&2 && exit 123\"", Directory.GetCurrentDirectory()));
+        // Use the platform shell to write to stdout and stderr, then exit with a known code.
+        var startInfo = OperatingSystem.IsWindows()
+            ? RedirectProcess.CreateDefaultStartInfo("cmd", "/c \"echo stdout && echo stderr>&2 && exit 123\"", Directory.GetCurrentDirectory())
+            : RedirectProcess.CreateDefaultStartInfo("/bin/sh", "-c \"echo stdout; echo stderr >&2; exit 123\"", Directory.GetCurrentDirectory());
+
+        using var process = new RecordingProcess(startInfo);
 
         process.Start();
 
